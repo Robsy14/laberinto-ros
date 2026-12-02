@@ -79,6 +79,17 @@ plataforma.
 
        pytest ros2_ws/src/maze_perception/test/ -v
 
+## Figuras para el informe
+
+Las figuras de la lógica de percepción (escena, detección, máscara HSV, error
+por celda y escalabilidad) se generan sin ROS ni Gazebo:
+
+    python ros2_ws/src/maze_perception/scripts/figuras_percepcion.py
+
+Se guardan en `capturas/etapa2/`. Las capturas del simulador (cámara real,
+`/perception/debug_image`, error contra ground truth) se toman en Ubuntu con
+`capturas/etapa2/capturar.sh`.
+
 ## Para escalar a 31×31
 
 Cambiar `n: 31` en `config/perception.yaml` (y regenerar el laberinto 3D con

@@ -195,6 +195,37 @@ La logica de \texttt{perception\_core} se valido con pruebas automaticas que con
 
 En las pruebas, la posicion recuperada por la tuberia completa coincide con la real con un error del orden de pocos milimetros, lo que confirma que la homografia desde ArUco y la deteccion por color encajan correctamente.
 
+\subsection{Figuras de la logica de percepcion}
+Las figuras siguientes se generaron con el script \texttt{scripts/figuras\_percepcion.py}, que construye escenas sinteticas cenitales y ejecuta sobre ellas la misma tuberia de \texttt{perception\_core}. La figura~\ref{fig:escena} muestra la escena de entrada: el tablero con los cuatro marcadores ArUco en las esquinas y la esfera roja en la celda de inicio. La figura~\ref{fig:deteccion} muestra el resultado del procesamiento: los cuatro marcadores detectados (en azul, con su ID) y la esfera localizada (en verde), junto con la celda y las coordenadas recuperadas. En este caso la esfera en $S=(0,0)$ se recupera en $(-120,\ 120)$ mm, que es exactamente su posicion teorica.
+
+\figura{etapa2_01_escena_sintetica}
+{Escena sintetica de entrada: tablero con cuatro marcadores ArUco en las esquinas y la esfera roja en la celda de inicio.}
+{fig:escena}
+
+\figura{etapa2_02_deteccion}
+{Resultado de la percepcion: marcadores ArUco (azul) y esfera (verde). La celda y las coordenadas recuperadas coinciden con la posicion real.}
+{fig:deteccion}
+
+La figura~\ref{fig:mascara} muestra la mascara de color HSV con la que se segmenta la esfera: solo los pixeles rojos saturados quedan en blanco, lo que aisla la esfera del resto de la escena.
+
+\figura{etapa2_03_mascara_hsv}
+{Mascara de color HSV de la esfera. El umbral de rojo aisla la esfera del tablero y el fondo.}
+{fig:mascara}
+
+Para cuantificar la precision, se recorrio la esfera por las 49 celdas del tablero $7 \times 7$ y se midio el error entre la posicion real y la recuperada por la tuberia. La figura~\ref{fig:error} muestra ese error celda por celda.
+
+\figura{etapa2_04_error_celdas}
+{Error de recuperacion de posicion por celda en el tablero $7 \times 7$. El error medio fue de $0{,}48$ mm y el maximo de $0{,}76$ mm.}
+{fig:error}
+
+El \textbf{error medio fue de $0{,}48$ mm y el maximo de $0{,}76$ mm}, muy por debajo del tamano de una celda ($40$ mm) y del criterio de seguimiento del plan ($5$ mm). Esto indica que la combinacion de ArUco y deteccion por color localiza la esfera con precision suficiente para el control.
+
+Por ultimo, para ilustrar la escalabilidad, la figura~\ref{fig:escala} aplica exactamente la misma tuberia a un tablero de $15 \times 15$, cambiando unicamente el parametro $n$. La esfera se localiza igual de bien, lo que respalda que el sistema sirve para laberintos mas grandes sin modificar el codigo.
+
+\figura{etapa2_05_escalabilidad}
+{La misma tuberia de percepcion aplicada a un tablero $15 \times 15$, cambiando solo el parametro $n$. Demuestra la escalabilidad del diseno.}
+{fig:escala}
+
 \subsection*{Nota sobre el entorno de desarrollo}
 La logica de vision se verifico con OpenCV en Python sobre imagenes sinteticas, de forma independiente de Gazebo. La ejecucion de la camara dentro del simulador y la medicion del error contra la posicion real de Gazebo se realizan en la maquina con ROS 2 Jazzy y Gazebo Harmonic, siguiendo los pasos del \texttt{README} del paquete. Las capturas de esa ejecucion se anadiran en \texttt{capturas/etapa2/}.
 
