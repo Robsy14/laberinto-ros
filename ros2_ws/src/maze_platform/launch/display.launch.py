@@ -1,14 +1,39 @@
-"""Etapa 1 - Lanza Gazebo Harmonic con la plataforma de laberinto."""
+"""Etapa 1/2 - Lanza Gazebo Harmonic con la plataforma de laberinto.
+
+El modelo se describe en URDF/Xacro, pero las texturas de los marcadores ArUco
+solo se renderizan en Gazebo con material PBR, que el conversor URDF->SDF no
+propaga. Por eso este launch genera, en tiempo de lanzamiento, un SDF del
+modelo con las texturas ArUco parcheadas (scripts/sdf_con_aruco.py) y spawnea
+ese SDF. El robot_state_publisher sigue usando el URDF para TF y RViz.
+"""
 
 import os
+import subprocess
+import tempfile
+
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, Command
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
+
+
+def _generar_sdf_con_aruco(pkg):
+    """Genera el SDF del modelo con las texturas ArUco en PBR y devuelve su
+    ruta. Se hace una vez, al construir la descripcion del launch."""
+    xacro_file = os.path.join(pkg, "urdf", "maze_platform.urdf.xacro")
+    tex_dir = os.path.join(pkg, "materials", "textures")
+    script = os.path.join(pkg, "scripts", "sdf_con_aruco.py")
+    out = os.path.join(tempfile.gettempdir(), "maze_platform_aruco.sdf")
+    subprocess.run(
+        ["python3", script, xacro_file, out, tex_dir],
+        check=True,
+    )
+    return out
+
 
 def generate_launch_description():
     pkg = get_package_share_directory("maze_platform")
@@ -16,9 +41,14 @@ def generate_launch_description():
     world_file = os.path.join(pkg, "worlds", "maze.sdf")
     rviz_file = os.path.join(pkg, "rviz", "maze.rviz")
 
-    robot_description = Command(["xacro ", xacro_file])
+    # URDF (texto) para robot_state_publisher: TF, RViz.
+    robot_description = subprocess.run(
+        ["xacro", xacro_file], check=True, capture_output=True, text=True
+    ).stdout
 
-    gui = LaunchConfiguration("gui")
+    # SDF con ArUco PBR para spawnear en Gazebo.
+    sdf_file = _generar_sdf_con_aruco(pkg)
+
     rviz = LaunchConfiguration("rviz")
     jsp_gui = LaunchConfiguration("jsp_gui")
 
@@ -51,12 +81,14 @@ def generate_launch_description():
         }.items(),
     )
 
+    # Spawnea el SDF con ArUco (no el /robot_description), para que las
+    # texturas PBR lleguen a Gazebo.
     spawn = Node(
         package="ros_gz_sim",
         executable="create",
         output="screen",
         arguments=[
-            "-topic", "/robot_description",
+            "-file", sdf_file,
             "-name", "maze_platform",
             "-z", "0.0",
         ],
@@ -88,7 +120,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument("gui", default_value="true"),
         DeclareLaunchArgument("rviz", default_value="false"),
-        DeclareLaunchArgument("jsp_gui", default_value="true"),
+        DeclareLaunchArgument("jsp_gui", default_value="false"),
         rsp,
         jsp,
         gz,

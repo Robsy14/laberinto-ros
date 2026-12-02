@@ -58,6 +58,19 @@ plataforma.
 
 ## Compilar y ejecutar
 
+> **Entorno de OpenCV (importante).** Ubuntu 24.04 trae OpenCV 4.6, que no
+> tiene `cv2.aruco.ArucoDetector` (API de OpenCV >= 4.7) que usa este
+> paquete. Por eso los nodos y las pruebas se ejecutan en un entorno virtual
+> con OpenCV moderno, sin tocar el OpenCV del sistema (del que depende
+> `cv_bridge`):
+>
+>     python3 -m venv --system-site-packages .venv-ros
+>     source .venv-ros/bin/activate
+>     pip install "opencv-contrib-python>=4.7,<4.13" "numpy>=1.26,<2"
+>
+> El `perception.launch.py` arranca los nodos con el Python de ese venv
+> (`~/laberinto-ros/.venv-ros`), o el que indique la variable `MAZE_VENV_PY`.
+
     cd ros2_ws
     source /opt/ros/jazzy/setup.bash
     colcon build --packages-select maze_platform maze_perception
@@ -87,8 +100,18 @@ por celda y escalabilidad) se generan sin ROS ni Gazebo:
     python ros2_ws/src/maze_perception/scripts/figuras_percepcion.py
 
 Se guardan en `capturas/etapa2/`. Las capturas del simulador (cámara real,
-`/perception/debug_image`, error contra ground truth) se toman en Ubuntu con
-`capturas/etapa2/capturar.sh`.
+`/perception/debug_image`, error contra ground truth) se toman con:
+
+    bash capturas/etapa2/capturar_gazebo.sh
+
+Ese script lanza Gazebo + percepción, mueve la esfera por varias celdas y
+guarda, en cada una, el frame de la cámara y la imagen de detección anotada.
+El `validation_node` escribe `datos/etapa2_validacion.csv` con el error de la
+estimación visual contra el ground truth de Gazebo. La gráfica del error se
+genera con:
+
+    python3 ros2_ws/src/maze_perception/scripts/figura_error_gazebo.py \
+        datos/etapa2_validacion.csv capturas/etapa2/etapa2_gz_error.png
 
 ## Para escalar a 31×31
 

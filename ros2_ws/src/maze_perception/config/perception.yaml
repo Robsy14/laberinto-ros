@@ -11,4 +11,6 @@ ball_detection_node:
 
 simulation_validation_node:
   ros__parameters:
+    # Ruta relativa a la raiz del repositorio. El validation_node la ancla a
+    # la variable de entorno MAZE_REPO si existe; si no, al directorio actual.
     csv_path: "datos/etapa2_validacion.csv"

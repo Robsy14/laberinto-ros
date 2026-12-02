@@ -55,11 +55,10 @@ class ParametrosPercepcion:
     aruco_dict: str = "DICT_4X4_50"
     aruco_ids: tuple = (0, 1, 2, 3)
     # Posicion de cada marcador en el marco del tablero (m). Debe coincidir
-    # con el centro real de los marcadores en el URDF de maze_platform:
-    # mk_off = interior/2 + 0.014. Con n=7 y cell=0.040 eso da 0.154 m.
-    # Si cambia el URDF, ajustar aqui para que la homografia no introduzca
-    # un error de escala constante.
-    margen_aruco: float = 0.014  # m fuera del borde interior
+    # con el centro real de los marcadores en el URDF de maze_platform
+    # (propiedad mk_off del xacro). Si cambia el URDF, ajustar aqui para que
+    # la homografia no introduzca un error de escala constante.
+    aruco_off: float = 0.170  # m desde el centro de la plataforma
 
     # Umbral de color de la esfera (roja) en HSV. El rojo cruza 0/180, asi
     # que se usan dos rangos y se combinan.
@@ -81,7 +80,7 @@ class ParametrosPercepcion:
     def esquinas_tablero_m(self) -> np.ndarray:
         """Esquinas de referencia en el marco del tablero (m), en el orden
         de aruco_ids: (+x+y), (-x+y), (-x-y), (+x-y)."""
-        h = self.medio_tablero() + self.margen_aruco
+        h = self.aruco_off
         return np.array([
             [+h, +h],
             [-h, +h],

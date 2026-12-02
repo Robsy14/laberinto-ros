@@ -35,7 +35,7 @@ def escena_sintetica(params, ball_xy, tam_px=600, borde_px=60):
     """Vista cenital BGR con 4 ArUco en las esquinas y una esfera roja."""
     img = np.full((tam_px, tam_px, 3), 245, np.uint8)
     centro = tam_px / 2.0
-    h = params.medio_tablero() + params.margen_aruco
+    h = params.aruco_off
     escala = (tam_px / 2.0 - borde_px) / h
 
     def a_pixel(x, y):

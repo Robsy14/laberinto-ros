@@ -56,7 +56,7 @@
 
 % ===================== COMANDO PARA FIGURAS =====================
 
-ewcommand{\figura}[3]{%
+\newcommand{\figura}[3]{%
     \begin{figure}[H]
         \centering
         \includegraphics[width=0.85\linewidth]{#1}
@@ -90,7 +90,7 @@ ewcommand{\figura}[3]{%
 
 \tableofcontents
 
-ewpage
+\newpage
 
 \section{Introduccion}
 En la Etapa 0 se valido la logica del sistema en una simulacion bidimensional en Python: la representacion del laberinto, el planificador A*, el modelo fisico de la esfera y el controlador PD. Con esa logica comprobada, la Etapa 1 construye el entorno tridimensional en Gazebo, donde el comportamiento fisico ya no se calcula con un modelo simplificado, sino con el motor de fisica del simulador.

@@ -5,7 +5,7 @@
   <xacro:property name="cell"        value="0.040"/>
   <xacro:property name="n"           value="7"/>
   <xacro:property name="interior"    value="${cell*n}"/>
-  <xacro:property name="outer"       value="0.300"/>
+  <xacro:property name="outer"       value="0.400"/>
   <xacro:property name="surf_th"     value="0.005"/>
   <xacro:property name="wall_h"      value="0.020"/>
   <xacro:property name="wall_block"  value="0.040"/>
@@ -155,8 +155,16 @@
          que se inclinan con el tablero. El orden de los IDs coincide con
          perception_core.ParametrosPercepcion.aruco_ids: (+x+y)=0, (-x+y)=1,
          (-x-y)=2, (+x-y)=3. mk_off los coloca fuera del area interior. -->
-    <xacro:property name="mk_size" value="0.030"/>
-    <xacro:property name="mk_off"  value="${interior/2 + 0.014}"/>
+    <!-- Marcadores de 50 mm, centrados a 170 mm del centro de la plataforma.
+         La plataforma mide 400 mm de lado (interior del laberinto 280 mm), lo
+         que deja un marco de 60 mm donde los marcadores de 50 mm caben
+         completos y FUERA del area del laberinto, sin pisar las celdas de
+         esquina (S y G). A 50 mm cada marcador se resuelve con ~79 px en la
+         camara cenital (FOV 0.80 rad), ~13 px por celda del patron 4x4, con
+         margen para que OpenCV lo decodifique de forma fiable. El centro
+         (mk_off) debe coincidir con ParametrosPercepcion.aruco_off. -->
+    <xacro:property name="mk_size" value="0.050"/>
+    <xacro:property name="mk_off"  value="0.170"/>
     <xacro:macro name="aruco" params="id x y">
       <visual name="aruco_${id}">
         <origin xyz="${x} ${y} 0.0005"/>

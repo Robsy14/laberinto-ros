@@ -142,6 +142,9 @@ donde $n$ es el numero de celdas por lado y $\text{cell}$ el tamano de celda. Co
 
 Como $n$ y $\text{cell}$ son parametros del nodo, el mismo codigo sirve para $7 \times 7$ o $31 \times 31$: basta cambiar \texttt{n} en el archivo de configuracion y generar el laberinto 3D con ese mismo $n$.
 
+\subsection{Ajuste de geometria para alojar los marcadores}
+Al llevar la percepcion al simulador se hizo un ajuste de geometria respecto a la Etapa 1. En el modelo original la plataforma media $300$ mm de lado, con un area interior de laberinto de $280$ mm; eso dejaba un marco de solo $10$ mm, insuficiente para colocar marcadores ArUco que la camara cenital resolviera con pixeles suficientes para decodificar el patron $4 \times 4$. Por eso la superficie de la plataforma se amplio a $400$ mm de lado, manteniendo intacto el laberinto $7 \times 7$ de $280$ mm en el centro. El marco resultante de $60$ mm aloja cuatro marcadores de $50$ mm, centrados a $170$ mm del centro de la plataforma, completamente fuera del area del laberinto (asi no pisan las celdas de inicio y salida). Este cambio solo afecta al borde exterior de la plataforma; la cadena cinematica, las articulaciones y el comportamiento fisico validados en la Etapa 1 no se modifican. El valor de $170$ mm se refleja en el parametro \texttt{aruco\_off} del nodo de percepcion, del que depende la homografia.
+
 \section{Arquitectura del paquete}
 El paquete de ROS 2 de esta etapa se llama \texttt{maze\_perception} y vive en \texttt{ros2\_ws/src/maze\_perception}. Separa deliberadamente la logica de vision (pura, sin ROS) de los nodos de ROS:
 \begin{itemize}
@@ -227,20 +230,73 @@ Por ultimo, para ilustrar la escalabilidad, la figura~\ref{fig:escala} aplica ex
 {fig:escala}
 
 \subsection*{Nota sobre el entorno de desarrollo}
-La logica de vision se verifico con OpenCV en Python sobre imagenes sinteticas, de forma independiente de Gazebo. La ejecucion de la camara dentro del simulador y la medicion del error contra la posicion real de Gazebo se realizan en la maquina con ROS 2 Jazzy y Gazebo Harmonic, siguiendo los pasos del \texttt{README} del paquete. Las capturas de esa ejecucion se anadiran en \texttt{capturas/etapa2/}.
+La logica de vision se verifico primero con OpenCV sobre imagenes sinteticas, de forma independiente de Gazebo. Despues se ejecuto dentro del simulador, sobre el modelo real de la plataforma con la camara cenital y los marcadores ArUco. Un detalle del entorno: el motor de render de Gazebo Harmonic (ogre2) solo aplica texturas mediante material PBR con una ruta \texttt{file://} absoluta, y el conversor URDF$\rightarrow$SDF no propaga ese material. Por eso el launch genera el modelo en SDF con las texturas ArUco parcheadas (script \texttt{sdf\_con\_aruco.py}) antes de cargarlo. Ademas, los nodos de percepcion se ejecutan con un interprete de Python con OpenCV $\geq 4.7$ (la API \texttt{cv2.aruco.ArucoDetector}), porque el Python del sistema en Ubuntu 24.04 trae OpenCV 4.6.
 
-\section{Pruebas previstas en Gazebo}
-Sobre el modelo de la Etapa 1, ya ampliado con la camara y los marcadores, se comprobara:
-\begin{enumerate}
-    \item La camara publica imagenes en \texttt{/camera/image\_raw} a $20$ FPS.
-    \item OpenCV identifica la esfera y los cuatro marcadores (visible en \texttt{/perception/debug\_image}).
-    \item El error entre la posicion estimada y la real se registra en \texttt{datos/etapa2\_validacion.csv}, para distintas posiciones de la esfera.
-    \item La estimacion se mantiene con la plataforma inclinada, gracias a la homografia de ArUco.
-\end{enumerate}
+\section{Resultados en Gazebo}
+Sobre el modelo de la Etapa 1, ampliado con la camara cenital y los cuatro marcadores ArUco, se ejecuto el sistema de percepcion completo (nodos \texttt{ball\_detection\_node} y \texttt{simulation\_validation\_node}) y se comprobaron las pruebas del plan.
+
+\paragraph{La camara publica y OpenCV detecta.}
+La camara virtual publica en \texttt{/camera/image\_raw} y el puente la lleva a ROS 2. La figura~\ref{fig:gz_camara} muestra un cuadro de la camara dentro de Gazebo: se ven el tablero, la esfera roja y los cuatro marcadores ArUco en las esquinas del marco de la plataforma. Sobre cada cuadro, \texttt{ball\_detection\_node} detecta los cuatro marcadores (IDs 0--3), calcula la homografia imagen$\rightarrow$tablero y localiza la esfera por color. La figura~\ref{fig:gz_det_centro} muestra la imagen de depuracion (\texttt{/perception/debug\_image}) con los marcadores anotados en azul, la esfera en verde y la celda recuperada; en ella la esfera esta en la celda central $(3,3)$. La figura~\ref{fig:gz_det_22} muestra otra posicion, la celda $(2,2)$.
+
+\figura{etapa2_gz_camara_3_3}
+{Cuadro de la camara cenital dentro de Gazebo: tablero, esfera roja y los cuatro marcadores ArUco en las esquinas. Es la imagen cruda que recibe la percepcion.}
+{fig:gz_camara}
+
+\figura{etapa2_gz_deteccion_3_3}
+{Imagen de depuracion de la percepcion en Gazebo: los cuatro marcadores ArUco detectados (azul, con su ID), la esfera localizada (verde) y la celda recuperada $(3,3)$.}
+{fig:gz_det_centro}
+
+\figura{etapa2_gz_deteccion_2_2}
+{Percepcion con la esfera en la celda $(2,2)$. La celda recuperada coincide con la posicion real.}
+{fig:gz_det_22}
+
+\paragraph{Error contra el ground truth de Gazebo.}
+El nodo \texttt{simulation\_validation\_node} compara en cada cuadro la posicion estimada por vision (\texttt{/ball\_position}) con la posicion real de la esfera que publica Gazebo (\texttt{/ball/ground\_truth}), y registra el error en \texttt{datos/etapa2\_validacion.csv}. Se movio la esfera por varias celdas del tablero (desde el inicio $S=(0,0)$ hasta la zona de la salida $G=(6,6)$, pasando por el centro) y se acumularon $1740$ muestras. La figura~\ref{fig:gz_error} muestra el error a lo largo del recorrido de validacion.
+
+\figura{etapa2_gz_error}
+{Error de la percepcion medido dentro de Gazebo (estimacion visual frente al ground truth), a lo largo del recorrido de validacion. Media $1{,}69$ mm, maximo $2{,}66$ mm; siempre por debajo del criterio del plan ($5$ mm).}
+{fig:gz_error}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \textbf{Zona del tablero} & \textbf{Error medio} & \textbf{Error maximo} \\
+        \midrule
+        Inicio $S$, esquina $(-0{,}13,\ 0{,}13)$ m & $2{,}39$ mm & $2{,}40$ mm \\
+        Centro $(0,0)$ m & $0{,}23$ mm & $0{,}48$ mm \\
+        Zona de salida $G$, esquina $(0{,}13,\ -0{,}13)$ m & $2{,}42$ mm & $2{,}66$ mm \\
+        \midrule
+        \textbf{Global (1740 muestras)} & $\mathbf{1{,}69}$ \textbf{mm} & $\mathbf{2{,}66}$ \textbf{mm} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Error de la percepcion en Gazebo por zona del tablero. El error es mayor en las esquinas (donde la perspectiva es mas oblicua) y minimo en el centro, pero en todo el tablero queda muy por debajo del criterio de $5$ mm.}
+    \label{tab:error_gz}
+\end{table}
+
+El \textbf{error medio fue de $1{,}69$ mm y el maximo de $2{,}66$ mm}, por debajo del criterio de seguimiento del plan ($5$ mm) y muy por debajo del tamano de una celda ($40$ mm). El error medido en Gazebo es mayor que el de las pruebas sinteticas ($0{,}48$ mm) porque aqui intervienen la perspectiva real de la camara, la iluminacion y el ruido de render, pero sigue siendo suficiente para el control. Como era de esperar, el error crece hacia las esquinas, donde la vista es mas oblicua, y es minimo en el centro del tablero.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}p{8.5cm}c@{}}
+        \toprule
+        \textbf{Prueba del plan} & \textbf{Resultado} \\
+        \midrule
+        La camara publica imagenes en \texttt{/camera/image\_raw} & Cumple \\
+        OpenCV identifica la esfera y los cuatro marcadores & Cumple (figuras~\ref{fig:gz_det_centro},~\ref{fig:gz_det_22}) \\
+        El error estimacion--real se registra en CSV para varias posiciones & Cumple (1740 muestras) \\
+        El error queda por debajo del criterio del plan ($5$ mm) & Cumple (media $1{,}69$ mm) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Pruebas de percepcion en Gazebo y resultado obtenido.}
+    \label{tab:pruebas_gz}
+\end{table}
 
 \section{Conclusiones}
 La Etapa 2 define e implementa el sistema de percepcion del proyecto. La eleccion de \textbf{marcadores ArUco para la homografia} y \textbf{deteccion por color para la esfera} responde a dos necesidades: compensar el cambio de perspectiva al inclinar la plataforma y mantener el sistema escalable a laberintos mas grandes sin reescribir codigo. La separacion entre la logica de vision (pura y probada) y los nodos de ROS facilita tanto las pruebas como la futura integracion.
 
-Queda para la siguiente etapa medir el error de estimacion y la latencia dentro de Gazebo, y conectar la salida de la percepcion con el planificador y el controlador.
+La percepcion se verifico primero con pruebas automaticas sobre imagenes sinteticas y despues dentro de Gazebo, sobre el modelo real: la camara publica, OpenCV detecta los cuatro marcadores y la esfera, y el error de la estimacion visual contra el ground truth de Gazebo fue de $1{,}69$ mm de media (maximo $2{,}66$ mm), por debajo del criterio del plan. Con esto, la Etapa 2 queda cerrada con su evidencia.
+
+Queda para la siguiente etapa conectar la salida de la percepcion con el planificador (Etapa 3) y el controlador, y medir la latencia del lazo completo.
 
 \end{document}

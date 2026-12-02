@@ -18,7 +18,7 @@ import math
 from pathlib import Path
 
 import rclpy
-from geometry_msgs.msg import PointStamped
+from geometry_msgs.msg import PointStamped, PoseStamped
 from rclpy.node import Node
 
 
@@ -27,22 +27,37 @@ class ValidationNode(Node):
         super().__init__("simulation_validation_node")
 
         self.declare_parameter("csv_path", "datos/etapa2_validacion.csv")
-        self.csv_path = Path(self.get_parameter("csv_path").value)
+        csv_rel = self.get_parameter("csv_path").value
+        # Si la ruta es relativa, anclarla a la raiz del repo (MAZE_REPO) o,
+        # en su defecto, al directorio de trabajo actual.
+        import os
+        if os.path.isabs(csv_rel):
+            self.csv_path = Path(csv_rel)
+        else:
+            raiz = os.environ.get("MAZE_REPO", os.getcwd())
+            self.csv_path = Path(raiz) / csv_rel
 
         self.ultima_real = None
         self.registros = []
 
         self.sub_est = self.create_subscription(
             PointStamped, "/ball_position", self.cb_estimada, 10)
+        # El ground truth llega como PoseStamped (puente gz.msgs.Pose).
         self.sub_real = self.create_subscription(
-            PointStamped, "/ball/ground_truth", self.cb_real, 10)
+            PoseStamped, "/ball/ground_truth", self.cb_real, 10)
         self.pub_err = self.create_publisher(
             PointStamped, "/perception/error", 10)
 
         self.get_logger().info("simulation_validation_node listo")
 
-    def cb_real(self, msg: PointStamped):
-        self.ultima_real = msg
+    def cb_real(self, msg: PoseStamped):
+        # Guardamos solo la posicion (x, y); la z y la orientacion no se usan.
+        p = PointStamped()
+        p.header = msg.header
+        p.point.x = msg.pose.position.x
+        p.point.y = msg.pose.position.y
+        p.point.z = msg.pose.position.z
+        self.ultima_real = p
 
     def cb_estimada(self, msg: PointStamped):
         if self.ultima_real is None:
@@ -70,8 +85,11 @@ class ValidationNode(Node):
             self.get_logger().info(
                 f"muestras={len(errores)}  error medio={sum(errores)/len(errores)*1000:.2f} mm  "
                 f"max={max(errores)*1000:.2f} mm")
+            # Guardado periodico: asi el CSV no depende de capturar la senal
+            # de cierre, que al lanzar con `ros2 launch` no siempre llega.
+            self.guardar_csv(silencioso=True)
 
-    def guardar_csv(self):
+    def guardar_csv(self, silencioso=False):
         if not self.registros:
             return
         self.csv_path.parent.mkdir(parents=True, exist_ok=True)
@@ -79,11 +97,12 @@ class ValidationNode(Node):
             w = csv.writer(f)
             w.writerow(["t", "x_real", "y_real", "x_est", "y_est", "error_m"])
             w.writerows(self.registros)
-        errores = [r[5] for r in self.registros]
-        self.get_logger().info(
-            f"CSV guardado en {self.csv_path} ({len(self.registros)} muestras). "
-            f"Error medio={sum(errores)/len(errores)*1000:.2f} mm, "
-            f"max={max(errores)*1000:.2f} mm")
+        if not silencioso:
+            errores = [r[5] for r in self.registros]
+            self.get_logger().info(
+                f"CSV guardado en {self.csv_path} ({len(self.registros)} muestras). "
+                f"Error medio={sum(errores)/len(errores)*1000:.2f} mm, "
+                f"max={max(errores)*1000:.2f} mm")
 
 
 def main(args=None):

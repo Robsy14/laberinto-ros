@@ -26,7 +26,7 @@ from maze_perception import perception_core as pc
 # --------------------------------------------------------------------------
 # Utilidades para construir imagenes sinteticas
 # --------------------------------------------------------------------------
-def _imagen_sintetica(params, ball_xy, tam_px=600, borde_px=60):
+def _imagen_sintetica(params, ball_xy, tam_px=600, borde_px=90):
     """Crea una imagen BGR cenital con 4 ArUco en las esquinas y una esfera.
 
     Mapea linealmente el tablero (m) a pixeles: el centro del tablero queda
@@ -35,7 +35,11 @@ def _imagen_sintetica(params, ball_xy, tam_px=600, borde_px=60):
     """
     img = np.full((tam_px, tam_px, 3), 255, np.uint8)
     centro = tam_px / 2.0
-    h = params.medio_tablero() + params.margen_aruco
+    # Escala basada en la posicion de los marcadores (borde del tablero), con
+    # margen para que el marcador entero quepa dentro del lienzo. La esfera
+    # vive en el area interior (medio_tablero < aruco_off), asi que nunca se
+    # solapa con los marcadores, igual que en el modelo fisico.
+    h = params.aruco_off
     escala = (tam_px / 2.0 - borde_px) / h  # pixeles por metro
 
     def a_pixel(x, y):

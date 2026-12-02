@@ -21,11 +21,25 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
 
+# Interprete de Python con OpenCV >= 4.7 (API ArUco moderna). Los nodos de
+# percepcion deben ejecutarse con el, porque el Python del sistema en Ubuntu
+# 24.04 trae OpenCV 4.6, sin cv2.aruco.ArucoDetector. Se puede sobrescribir
+# con la variable de entorno MAZE_VENV_PY.
+VENV_PY = os.environ.get(
+    "MAZE_VENV_PY",
+    os.path.expanduser("~/laberinto-ros/.venv-ros/bin/python3"),
+)
+
+
 def generate_launch_description():
     pkg = get_package_share_directory("maze_perception")
     config = os.path.join(pkg, "config", "perception.yaml")
 
     usar_debug = LaunchConfiguration("debug_view")
+
+    # Prefijo para ejecutar los nodos Python con el interprete del venv
+    # (OpenCV >= 4.7). Solo se aplica si el venv existe.
+    venv_prefix = VENV_PY if os.path.exists(VENV_PY) else None
 
     # Puente de la imagen de la camara: Gazebo -> ROS 2.
     bridge_image = Node(
@@ -36,11 +50,17 @@ def generate_launch_description():
     )
 
     # Puente de la posicion real de la esfera (ground truth de Gazebo).
+    # El plugin PosePublisher del mundo publica /model/ball/pose como
+    # gz.msgs.Pose; lo puenteamos a geometry_msgs/PoseStamped y lo renombramos
+    # a /ball/ground_truth, que es el topico que consume validation_node.
     bridge_truth = Node(
         package="ros_gz_bridge",
         executable="parameter_bridge",
         arguments=[
-            "/ball/ground_truth@geometry_msgs/msg/PointStamped[gz.msgs.Vector3d",
+            "/model/ball/pose@geometry_msgs/msg/PoseStamped[gz.msgs.Pose",
+        ],
+        remappings=[
+            ("/model/ball/pose", "/ball/ground_truth"),
         ],
         output="screen",
     )
@@ -51,6 +71,7 @@ def generate_launch_description():
         name="ball_detection_node",
         parameters=[config],
         output="screen",
+        prefix=venv_prefix,
     )
 
     validacion = Node(
@@ -59,6 +80,7 @@ def generate_launch_description():
         name="simulation_validation_node",
         parameters=[config],
         output="screen",
+        prefix=venv_prefix,
     )
 
     rqt = Node(
