@@ -1,15 +1,23 @@
-contourpy==1.4.0
-cycler==0.12.1
-fonttools==4.68.0
-iniconfig==2.3.1
-kiwisolver==1.5.1
-matplotlib==3.11.2
-numpy==2.5.4
-packaging==26.3
-pillow==13.0.0
-pluggy==1.7.0
-Pygments==2.21.0
-pyparsing==3.3.3
-pytest==9.2.0
-python-dateutil==4.0.0
-tzdata==2026.6
+# Dependencias de Python del proyecto laberinto-ros.
+#
+# Se listan solo las dependencias DIRECTAS, con una version minima.
+# pip resuelve las transitivas (contourpy, pillow, etc.) de forma automatica,
+# evitando fijar versiones que no existen en todos los entornos.
+#
+# Instalacion recomendada (entorno virtual):
+#   python3 -m venv .venv
+#   source .venv/bin/activate
+#   pip install -r requirements.txt
+
+# --- Etapa 0: simulacion 2D en Python ---
+numpy>=1.26
+matplotlib>=3.8
+
+# --- Pruebas ---
+pytest>=8.0
+
+# --- Etapa 2: percepcion visual (OpenCV + ArUco) ---
+# En una instalacion de ROS 2 Jazzy, OpenCV suele venir del sistema
+# (python3-opencv). Fuera de ROS, este paquete lo cubre. El modulo ArUco
+# esta incluido en la serie 4.x de opencv-python.
+opencv-python>=4.8,<5
