@@ -8,7 +8,7 @@ import numpy as np
 from matplotlib.patches import Rectangle
 
 _SRC = Path(__file__).resolve().parents[1]
-for _d in (_SRC / "core", _SRC / "experiments"):
+for _d in (_SRC / "core", _SRC / "viz", _SRC / "experiments"):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 import maze

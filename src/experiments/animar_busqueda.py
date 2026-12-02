@@ -15,7 +15,7 @@ from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.colors import ListedColormap
 
 _SRC = Path(__file__).resolve().parents[1]
-for _d in (_SRC / "core", _SRC / "experiments"):
+for _d in (_SRC / "core", _SRC / "viz", _SRC / "experiments"):
     if str(_d) not in sys.path:
         sys.path.insert(0, str(_d))
 import comparar_planificadores as cp

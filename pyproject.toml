@@ -1,0 +1,12 @@
+[project]
+name = "laberinto-ros"
+version = "0.1.0"
+description = "Plataforma robotica de laberinto con control autonomo (ROS 2 + Gazebo + vision)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+# Las pruebas viven en tests/. conftest.py (en la raiz) agrega
+# src/core, src/viz y src/experiments al sys.path para que los modulos
+# se importen por nombre plano.
+testpaths = ["tests"]
+addopts = "-q"
