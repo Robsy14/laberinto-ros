@@ -1,0 +1,7 @@
+# Parametros del planificador A* (Etapa 3).
+maze_planner_node:
+  ros__parameters:
+    start_cell: [0, 0]      # S (fila, columna)
+    goal_cell: [6, 6]       # G (fila, columna)
+    cell_size: 0.040        # m, debe coincidir con el modelo de Gazebo
+    frame_id: "tablero"

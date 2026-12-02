@@ -1,0 +1,204 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== PAQUETES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{listings}
+
+% Las figuras de esta etapa estan en capturas/etapa3/
+\graphicspath{{capturas/etapa3/}{capturas/}}
+
+% ===================== CONFIG HYPERREF =====================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={Etapa 3: planificacion de trayectorias (A*) -- Informe de presentación},
+    pdfauthor={Lina Robsana Jamioy Tisoy, Tomas Rocha Castano}
+}
+
+% ===================== CONFIG LISTINGS =====================
+\definecolor{codebg}{rgb}{0.95,0.95,0.95}
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{codebg},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{codepurple},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{blue},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    captionpos=b,
+    numbers=left,
+    numbersep=5pt,
+    tabsize=2,
+    frame=single
+}
+\lstset{style=mystyle}
+
+% ===================== ENCABEZADOS =====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Robotica -- Proyecto final}
+\fancyhead[R]{Etapa 3: planificacion A*}
+\fancyfoot[C]{\thepage}
+
+% ===================== COMANDO PARA FIGURAS =====================
+\newcommand{\figura}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.75\linewidth]{#1}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE COLOMBIA}}\\[0.3cm]
+    {\large Sede Manizales}\\[2cm]
+    {\Huge \textbf{Plataforma robotica de laberinto con control autonomo mediante ROS 2 y vision artificial}}\\[0.5cm]
+    {\Large Informe de presentacion: Etapa 3}\\[0.3cm]
+    {\large Planificacion de trayectorias con A*}\\[2cm]
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\large \textbf{Curso:} Robotica}\\
+    {\large \textbf{Codigo:} MAN-4101136-1-2026-02}\\[0.4cm]
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
+    {\Large \textbf{Integrantes:}}\\[0.4cm]
+    {\large Lina Robsana Jamioy Tisoy}\\
+    {\large Tomas Rocha Castano}\\[2cm]
+    {\large \textbf{Profesor:}}\\
+    {\large Jaime Enrique Arango Castro}\\[2cm]
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduccion}
+En la Etapa 0 se valido en Python la logica del sistema, incluida la planificacion con A*. En la Etapa 1 se construyo el modelo en Gazebo y en la Etapa 2 la percepcion visual, que estima la posicion de la esfera en el marco del tablero. La Etapa 3 lleva el planificador a ROS 2: se implementa el nodo \texttt{maze\_planner\_node}, que calcula la ruta de la esfera por el laberinto con A* y la publica como un mensaje estandar para que el resto del sistema la consuma.
+
+El objetivo no es reinventar el algoritmo, sino \textbf{integrarlo en la arquitectura de ROS 2} con las interfaces y convenciones correctas. Por eso el nodo reutiliza la misma logica A* que ya se valido en la Etapa 0 y publica la ruta en el mismo marco de coordenadas (el del tablero, centrado en la plataforma) que usan el modelo de Gazebo y la percepcion. Asi, la salida del planificador encaja directamente con la entrada del controlador en la etapa de integracion.
+
+\section{Objetivos de la Etapa 3}
+\begin{enumerate}
+    \item Implementar el planificador A* como nodo de ROS 2 (\texttt{maze\_planner\_node}).
+    \item Publicar el mapa logico del laberinto como \texttt{nav\_msgs/OccupancyGrid} y la ruta como \texttt{nav\_msgs/Path}, en el marco del tablero.
+    \item Permitir planificar entre distintas posiciones de inicio y destino mediante parametros.
+    \item Ofrecer una replanificacion bajo demanda mediante un servicio.
+    \item Comprobar las pruebas que el plan define para esta etapa, incluida la ausencia de ruta.
+\end{enumerate}
+
+\section{Diseno del nodo}
+
+\subsection{Reutilizacion de la logica de la Etapa 0}
+El algoritmo A* es el mismo que se valido en la Etapa 0: busqueda en cuadricula de 4 vecinos, con heuristica de distancia de Manhattan (admisible, porque el movimiento es ortogonal de costo unitario) y desempate por menor heuristica. La logica vive en un modulo puro, \texttt{planner\_core.py}, sin dependencias de ROS, lo que permite probarla con \texttt{pytest}. Una de las pruebas compara, celda a celda, el mapa y la ruta del nodo con los de la Etapa 0, para garantizar que ambas implementaciones no se desincronicen: la ruta $S \rightarrow G$ resultante es identica en ambas (12 pasos).
+
+\subsection{Convencion de coordenadas}
+La ruta se publica en metros, en el marco del tablero, con el origen en el centro de la plataforma, igual que en las etapas 1 y 2:
+\begin{equation}
+    x = \left(c - \tfrac{n-1}{2}\right)\cdot \text{cell}, \qquad
+    y = \left(\tfrac{n-1}{2} - r\right)\cdot \text{cell}.
+\end{equation}
+Con $n = 7$ y $\text{cell} = 40$ mm, el inicio $S=(0,0)$ queda en $(-0{,}120,\ 0{,}120)$ y la salida $G=(6,6)$ en $(0{,}120,\ -0{,}120)$. De este modo, los puntos de la ruta estan expresados en el mismo sistema que la posicion estimada de la esfera, y el controlador podra compararlos sin conversiones adicionales.
+
+\subsection{Interfaces de ROS 2}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Nombre} & \textbf{Tipo} & \textbf{Contenido} \\
+        \midrule
+        \texttt{/maze/map} & \texttt{nav\_msgs/OccupancyGrid} & mapa logico del laberinto (latched) \\
+        \texttt{/maze/path} & \texttt{nav\_msgs/Path} & ruta planificada en el marco del tablero (latched) \\
+        \texttt{/maze/replan} & \texttt{std\_srvs/Trigger} & recalcula la ruta y la vuelve a publicar \\
+        \bottomrule
+    \end{tabular}
+    \caption{Interfaces del nodo \texttt{maze\_planner\_node}.}
+    \label{tab:interfaces3}
+\end{table}
+
+El mapa y la ruta se publican con una politica de calidad de servicio \emph{latched} (\texttt{transient local}), de modo que un suscriptor que se conecte despues (por ejemplo, RViz) reciba el ultimo mensaje sin necesidad de que el nodo lo vuelva a publicar. Las celdas de inicio y destino son parametros (\texttt{start\_cell}, \texttt{goal\_cell}), lo que permite planificar entre posiciones distintas sin tocar el codigo. Si no existe ruta, el nodo publica un \texttt{Path} vacio y lo informa por el log, sin fallar.
+
+\section{Resultados}
+
+\subsection{Ruta en el marco del tablero}
+La figura~\ref{fig:ruta_sg} muestra la ruta calculada por A* de $S=(0,0)$ a $G=(6,6)$, dibujada sobre el laberinto en coordenadas del tablero (las mismas que publica \texttt{/maze/path}). La ruta recorre los corredores sin atravesar ninguna pared y tiene 12 pasos, la longitud minima. La figura~\ref{fig:ruta_alt} muestra que el planificador tambien resuelve posiciones de inicio y destino distintas, en este caso de la esquina $(0,6)$ a la esquina $(6,0)$.
+
+\figura{etapa3_01_ruta_S_G}
+{Ruta A* de $S=(0,0)$ a $G=(6,6)$ sobre el laberinto, en coordenadas del tablero. 12 pasos, sin atravesar paredes.}
+{fig:ruta_sg}
+
+\figura{etapa3_02_ruta_alt}
+{Ruta A* entre posiciones alternativas, de $(0,6)$ a $(6,0)$. El mismo nodo planifica entre cualquier par de celdas transitables.}
+{fig:ruta_alt}
+
+\subsection{Publicacion en ROS 2 y visualizacion en RViz}
+Con el nodo en ejecucion, el mapa y la ruta se publican en \texttt{/maze/map} y \texttt{/maze/path}. La figura~\ref{fig:rviz} es una captura de RViz suscrito a ambos topicos: el mapa del laberinto aparece en vista cenital (paredes en gris) y la ruta planificada se superpone en azul, desde la esquina de inicio hasta la de salida. Esto confirma que el nodo publica datos validos y en el marco correcto, listos para el resto del sistema.
+
+\figura{etapa3_03_rviz}
+{Nodo \texttt{maze\_planner\_node} publicando en ROS 2, visto en RViz: mapa del laberinto (\texttt{/maze/map}) y ruta A* (\texttt{/maze/path}, en azul). Los paneles confirman que ambos topicos se reciben correctamente (Status: Ok).}
+{fig:rviz}
+
+\subsection{Pruebas de la etapa}
+La logica del planificador se verifico con pruebas automaticas (\texttt{pytest}), y el comportamiento del nodo se comprobo en ejecucion. La tabla~\ref{tab:pruebas3} resume las pruebas que el plan define para la Etapa 3 y su resultado.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}p{8.5cm}c@{}}
+        \toprule
+        \textbf{Prueba del plan} & \textbf{Resultado} \\
+        \midrule
+        Encuentra una ruta entre inicio y salida & Cumple (12 pasos, figura~\ref{fig:ruta_sg}) \\
+        La trayectoria no atraviesa paredes & Cumple (prueba automatica) \\
+        Funciona con distintas posiciones iniciales y de destino & Cumple (figura~\ref{fig:ruta_alt} y 4 casos probados) \\
+        Selecciona una ruta valida cuando hay caminos alternativos & Cumple (ruta de longitud minima) \\
+        Informa correctamente cuando no existe ruta & Cumple (meta en pared $\rightarrow$ \texttt{Path} vacio y aviso) \\
+        \midrule
+        El nodo publica \texttt{/maze/map} y \texttt{/maze/path} & Cumple (figura~\ref{fig:rviz}) \\
+        El servicio \texttt{/maze/replan} recalcula la ruta & Cumple (\texttt{success=true}) \\
+        El mapa y la ruta coinciden con la Etapa 0 & Cumple (prueba de comparacion) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Pruebas de la Etapa 3 y resultado obtenido. Las ocho pruebas automaticas de \texttt{planner\_core} pasan.}
+    \label{tab:pruebas3}
+\end{table}
+
+\section{Como ejecutarlo}
+\begin{lstlisting}[language=bash, caption={Compilacion y ejecucion del planificador.}]
+cd ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select maze_planner
+source install/setup.bash
+
+# Planificar S -> G y visualizar en RViz
+ros2 launch maze_planner planner.launch.py rviz:=true
+
+# Planificar entre otras celdas
+ros2 launch maze_planner planner.launch.py start_cell:="[0,6]" goal_cell:="[6,0]"
+
+# Forzar replanificacion
+ros2 service call /maze/replan std_srvs/srv/Trigger
+\end{lstlisting}
+
+\section{Conclusiones}
+La Etapa 3 integra la planificacion en ROS 2 mediante el nodo \texttt{maze\_planner\_node}, que reutiliza el A* validado en la Etapa 0 y publica el mapa y la ruta como mensajes estandar (\texttt{OccupancyGrid} y \texttt{Path}) en el marco del tablero. El nodo planifica entre cualquier par de celdas transitables, selecciona la ruta de longitud minima, informa cuando no hay ruta y ofrece una replanificacion bajo demanda. La separacion entre la logica pura (probada con \texttt{pytest}) y el nodo de ROS mantiene el codigo verificable y coherente con las etapas anteriores.
+
+Con la ruta ya disponible en el mismo marco que la posicion estimada por la percepcion, la siguiente etapa (control) puede comparar la posicion de la esfera con el siguiente punto de la trayectoria y calcular las inclinaciones de la plataforma.
+
+\end{document}

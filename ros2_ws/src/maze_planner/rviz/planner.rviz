@@ -1,0 +1,66 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Map1
+        - /Path1
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Grid
+      Enabled: true
+      Color: 160; 160; 160
+      Plane Cell Count: 10
+      Cell Size: 0.04
+      Reference Frame: tablero
+    - Class: rviz_default_plugins/Map
+      Name: Map
+      Enabled: true
+      Topic:
+        Value: /maze/map
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Color Scheme: map
+      Alpha: 0.7
+    - Class: rviz_default_plugins/Path
+      Name: Path
+      Enabled: true
+      Topic:
+        Value: /maze/path
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Color: 25; 120; 255
+      Line Style: Billboards
+      Line Width: 0.012
+      Pose Style: Spheres
+      Pose Color: 255; 85; 0
+      Pose Radius: 0.008
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0.01
+  Global Options:
+    Fixed Frame: tablero
+    Background Color: 238; 238; 238
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+  Value: true
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Name: Current View
+      Distance: 0.75
+      Focal Point:
+        X: 0
+        Y: 0
+        Z: 0
+      Pitch: 1.5707
+      Yaw: 1.5707
+    Saved: ~
+Window Geometry:
+  Height: 760
+  Width: 1000
+  Hide Left Dock: false
+  Hide Right Dock: true
