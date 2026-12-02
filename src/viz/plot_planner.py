@@ -7,11 +7,14 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Rectangle
 
-sys.path.append(str(Path(__file__).resolve().parent))
+_SRC = Path(__file__).resolve().parents[1]
+for _d in (_SRC / "core", _SRC / "experiments"):
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
 import maze
 import planner
 
-CAPTURAS = Path(__file__).resolve().parents[1] / "capturas"
+CAPTURAS = Path(__file__).resolve().parents[2] / "capturas"
 CAPTURAS.mkdir(exist_ok=True)
 
 COLORES = {0: "white", 1: "#333333", 2: "#2ecc71", 3: "#e74c3c"}

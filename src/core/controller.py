@@ -22,7 +22,10 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parent))
+_SRC = Path(__file__).resolve().parents[1]
+for _d in (_SRC / "core", _SRC / "experiments"):
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
 import maze
 import physics
 

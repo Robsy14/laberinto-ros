@@ -6,10 +6,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from matplotlib.patches import Rectangle
 
-sys.path.append(str(Path(__file__).resolve().parent))
+_SRC = Path(__file__).resolve().parents[1]
+for _d in (_SRC / "core", _SRC / "experiments"):
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
 import maze
 
-CAPTURAS = Path(__file__).resolve().parents[1] / "capturas"
+CAPTURAS = Path(__file__).resolve().parents[2] / "capturas"
 CAPTURAS.mkdir(exist_ok=True)
 ARCHIVO = CAPTURAS / "etapa0_04_laberinto_grafica.png"
 

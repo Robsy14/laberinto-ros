@@ -6,13 +6,16 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-sys.path.append(str(Path(__file__).resolve().parent))
+_SRC = Path(__file__).resolve().parents[1]
+for _d in (_SRC / "core", _SRC / "experiments"):
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
 import controller
 import maze
 import planner
 from plot_planner import dibujar_mapa
 
-CAPTURAS = Path(__file__).resolve().parents[1] / "capturas"
+CAPTURAS = Path(__file__).resolve().parents[2] / "capturas"
 CAPTURAS.mkdir(exist_ok=True)
 TAM = controller.TAMANO_CELDA
 

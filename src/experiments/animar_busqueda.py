@@ -14,14 +14,17 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation, PillowWriter
 from matplotlib.colors import ListedColormap
 
-sys.path.append(str(Path(__file__).resolve().parent))
+_SRC = Path(__file__).resolve().parents[1]
+for _d in (_SRC / "core", _SRC / "experiments"):
+    if str(_d) not in sys.path:
+        sys.path.insert(0, str(_d))
 import comparar_planificadores as cp
 import dijkstra
 import generador_laberintos as gen
 import maze
 import planner
 
-RAIZ = Path(__file__).resolve().parents[1]
+RAIZ = Path(__file__).resolve().parents[2]
 CAPTURAS = RAIZ / "capturas"
 CAPTURAS.mkdir(exist_ok=True)
 
