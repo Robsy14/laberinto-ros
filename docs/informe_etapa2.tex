@@ -1,0 +1,215 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== PAQUETES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{listings}
+
+% Las figuras de esta etapa estan en capturas/etapa2/
+\graphicspath{{capturas/etapa2/}{capturas/}}
+
+% ===================== CONFIG HYPERREF =====================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=blue,
+    pdftitle={Etapa 2: percepcion visual -- Informe de presentación},
+    pdfauthor={Lina Robsana Jamioy Tisoy, Tomas Rocha Castano}
+}
+
+% ===================== CONFIG LISTINGS =====================
+\definecolor{codebg}{rgb}{0.95,0.95,0.95}
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{codebg},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{codepurple},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{blue},
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    captionpos=b,
+    numbers=left,
+    numbersep=5pt,
+    tabsize=2,
+    frame=single
+}
+\lstset{style=mystyle}
+
+% ===================== ENCABEZADOS =====================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Robotica -- Proyecto final}
+\fancyhead[R]{Etapa 2: percepcion visual}
+\fancyfoot[C]{\thepage}
+
+% ===================== COMANDO PARA FIGURAS =====================
+\newcommand{\figura}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.85\linewidth]{#1}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE COLOMBIA}}\\[0.3cm]
+    {\large Sede Manizales}\\[2cm]
+    {\Huge \textbf{Plataforma robotica de laberinto con control autonomo mediante ROS 2 y vision artificial}}\\[0.5cm]
+    {\Large Informe de presentacion: Etapa 2}\\[0.3cm]
+    {\large Sistema de percepcion visual}\\[2cm]
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\large \textbf{Curso:} Robotica}\\
+    {\large \textbf{Codigo:} MAN-4101136-1-2026-02}\\[0.4cm]
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
+    {\Large \textbf{Integrantes:}}\\[0.4cm]
+    {\large Lina Robsana Jamioy Tisoy}\\
+    {\large Tomas Rocha Castano}\\[2cm]
+    {\large \textbf{Profesor:}}\\
+    {\large Jaime Enrique Arango Castro}\\[2cm]
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduccion}
+En la Etapa 1 se construyo el modelo tridimensional del sistema en Gazebo Harmonic: la plataforma inclinable de dos grados de libertad, el laberinto de $7 \times 7$ celdas y la esfera. La Etapa 2 anade la \textbf{percepcion}: una camara virtual observa el tablero y, con OpenCV, se estima la posicion de la esfera dentro del laberinto.
+
+El plan del proyecto define que la posicion real de la esfera (proporcionada por Gazebo) se usa \textbf{solo para validar} la percepcion, nunca como entrada del control. Por eso esta etapa produce dos cosas: un nodo que estima la posicion a partir de la imagen y un nodo de validacion que compara esa estimacion con la posicion real y mide el error.
+
+\section{Objetivos de la Etapa 2}
+\begin{enumerate}
+    \item Anadir una camara virtual cenital fija al mundo de Gazebo y publicar su imagen en ROS 2.
+    \item Estimar la posicion de la esfera con OpenCV y expresarla en el marco del tablero.
+    \item Compensar el cambio de perspectiva causado por la inclinacion de la plataforma.
+    \item Validar la estimacion comparandola con la posicion real de Gazebo y registrar el error.
+    \item Dejar el sistema de percepcion preparado para escalar a laberintos mas grandes (por ejemplo, $31 \times 31$) sin reescribir el codigo.
+\end{enumerate}
+
+\section{Que usamos y por que lo elegimos}
+Esta es la decision central de la etapa, por lo que se justifica en detalle.
+
+\subsection{Camara cenital fija}
+La camara se coloca sobre el tablero mirando hacia abajo, como un modelo estatico del mundo, independiente de la plataforma. Se configura a $640 \times 480$ pixeles y $20$ FPS, de acuerdo con el plan. Al ser fija y externa, cuando la plataforma se inclina (hasta $\pm 8^\circ$) la perspectiva de la imagen cambia; esa variacion es precisamente lo que el sistema compensa con marcadores ArUco.
+
+\subsection{Marcadores ArUco: por que}
+Un marcador ArUco es un patron cuadrado con un identificador unico, facil de localizar en una imagen con OpenCV. Se colocan \textbf{cuatro} marcadores (diccionario \texttt{DICT\_4X4\_50}, IDs 0 a 3) en las esquinas de la plataforma, dentro del eslabon que se inclina, de modo que acompanan al tablero.
+
+Con las cuatro esquinas detectadas se calcula una \textbf{homografia}, es decir, la transformacion que relaciona los pixeles de la imagen con las coordenadas fisicas del tablero. Elegimos ArUco por tres razones:
+\begin{enumerate}
+    \item \textbf{Compensan la perspectiva.} Como la homografia se recalcula en cada cuadro a partir de donde se ven los marcadores, el sistema no depende de los angulos comandados a las articulaciones. Si la plataforma se inclina, los marcadores se mueven en la imagen y la homografia se ajusta sola.
+    \item \textbf{Son independientes del tamano del laberinto.} Cuatro marcas en el borde del tablero sirven igual para $7 \times 7$ que para $31 \times 31$: la homografia mapea el area completa sin importar cuantas celdas haya dentro. Esto es clave para la escalabilidad que pide el proyecto.
+    \item \textbf{Son robustas y estandar.} La deteccion de ArUco esta incluida en OpenCV y es estable frente a cambios de iluminacion y escala.
+\end{enumerate}
+
+\subsection{Deteccion de la esfera por color: por que}
+La esfera se detecta por color. En el modelo, la esfera es de color rojo saturado y es el unico objeto rojo de la escena; el suelo es gris, la superficie es color madera y las paredes son de un rojo apagado distinto. Por eso un umbral en el espacio de color HSV segmenta la esfera de forma fiable y con muy poco costo de computo. Como el rojo cruza el extremo del canal de tono (Hue), se usan dos rangos y se combinan. Del contorno de mayor area se toma el centroide, que es la posicion de la esfera en pixeles.
+
+Se eligio color en lugar de, por ejemplo, un detector de circulos de Hough porque es mas simple, mas rapido y suficiente dado que la esfera tiene un color distintivo. El detector de circulos seria sensible a los bordes de las celdas y a reflejos.
+
+\subsection{Como se combinan}
+ArUco y la deteccion por color \textbf{no son alternativas, son capas complementarias}:
+\begin{center}
+ArUco fija el \emph{marco} (donde esta el tablero) $\;\rightarrow\;$ el color localiza la \emph{esfera} dentro de la imagen $\;\rightarrow\;$ la homografia lleva el centro de la esfera de pixeles a metros.
+\end{center}
+Si el profesor no aceptara ArUco, la arquitectura degrada sin reescribir la deteccion: se sustituye la homografia por una calibracion geometrica fija y la deteccion de la esfera no cambia.
+
+\section{Convencion de coordenadas y escalabilidad}
+La posicion estimada se expresa en el mismo marco que el modelo de Gazebo de la Etapa 1: el origen esta en el \textbf{centro} de la plataforma. La conversion entre el indice de celda $(r,c)$ y las coordenadas del tablero en metros es
+\begin{equation}
+    x = \left(c - \tfrac{n-1}{2}\right) \cdot \text{cell}, \qquad
+    y = \left(\tfrac{n-1}{2} - r\right) \cdot \text{cell},
+\end{equation}
+donde $n$ es el numero de celdas por lado y $\text{cell}$ el tamano de celda. Con $n=7$ y $\text{cell}=40$ mm, el inicio $S=(0,0)$ queda en $(-0{,}120,\ 0{,}120)$ y la salida $G=(6,6)$ en $(0{,}120,\ -0{,}120)$, igual que en las etapas anteriores.
+
+Como $n$ y $\text{cell}$ son parametros del nodo, el mismo codigo sirve para $7 \times 7$ o $31 \times 31$: basta cambiar \texttt{n} en el archivo de configuracion y generar el laberinto 3D con ese mismo $n$.
+
+\section{Arquitectura del paquete}
+El paquete de ROS 2 de esta etapa se llama \texttt{maze\_perception} y vive en \texttt{ros2\_ws/src/maze\_perception}. Separa deliberadamente la logica de vision (pura, sin ROS) de los nodos de ROS:
+\begin{itemize}
+    \item \texttt{perception\_core.py}: toda la vision por computador en funciones puras (ArUco, homografia, deteccion por color, conversiones). Al no depender de ROS ni de Gazebo, se prueba con \texttt{pytest} sobre imagenes sinteticas.
+    \item \texttt{ball\_detection\_node.py}: se suscribe a \texttt{/camera/image\_raw}, procesa cada cuadro y publica la posicion estimada en \texttt{/ball\_position}.
+    \item \texttt{validation\_node.py}: compara \texttt{/ball\_position} con \texttt{/ball/ground\_truth} (la posicion real de Gazebo), publica el error y lo guarda en un CSV.
+    \item \texttt{config/perception.yaml}: parametros ($n$, tamano de celda, uso de ArUco, umbrales HSV).
+    \item \texttt{launch/perception.launch.py}: puentes de imagen y de posicion real, mas los dos nodos.
+\end{itemize}
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}llp{5.2cm}@{}}
+        \toprule
+        \textbf{Topico} & \textbf{Tipo} & \textbf{Contenido} \\
+        \midrule
+        \texttt{/camera/image\_raw} & \texttt{sensor\_msgs/Image} & imagen de la camara \\
+        \texttt{/ball\_position} & \texttt{geometry\_msgs/PointStamped} & esfera estimada (m, marco tablero) \\
+        \texttt{/ball/ground\_truth} & \texttt{geometry\_msgs/PointStamped} & esfera real (Gazebo) \\
+        \texttt{/perception/error} & \texttt{geometry\_msgs/PointStamped} & error $(e_x, e_y, |e|)$ \\
+        \texttt{/perception/debug\_image} & \texttt{sensor\_msgs/Image} & imagen anotada \\
+        \bottomrule
+    \end{tabular}
+    \caption{Topicos de la Etapa 2.}
+    \label{tab:topicos2}
+\end{table}
+
+\section{Verificacion de la logica de percepcion}
+La logica de \texttt{perception\_core} se valido con pruebas automaticas que construyen imagenes sinteticas: una vista cenital con los cuatro marcadores ArUco en las esquinas y un circulo rojo que representa la esfera en una posicion conocida. Las pruebas comprueban que la tuberia completa recupera la posicion.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}p{8.5cm}c@{}}
+        \toprule
+        \textbf{Prueba} & \textbf{Resultado} \\
+        \midrule
+        Conversion celda$\leftrightarrow$tablero coherente ($7 \times 7$) & Pasa \\
+        Inicio y salida en las coordenadas esperadas & Pasa \\
+        Ida y vuelta celda$\to$tablero$\to$celda en las 49 celdas & Pasa \\
+        Misma conversion valida para $31 \times 31$ & Pasa \\
+        Deteccion de la esfera roja por color & Pasa \\
+        Sin esfera, la funcion devuelve ``no detectada'' & Pasa \\
+        Deteccion de los cuatro marcadores ArUco & Pasa \\
+        Tuberia completa recupera la esfera en el centro & Pasa \\
+        Tuberia completa recupera la esfera desplazada & Pasa \\
+        \bottomrule
+    \end{tabular}
+    \caption{Pruebas de la logica de percepcion (9 de 9 pasan). Se ejecutan con \texttt{pytest ros2\_ws/src/maze\_perception/test/}.}
+    \label{tab:pruebas2}
+\end{table}
+
+En las pruebas, la posicion recuperada por la tuberia completa coincide con la real con un error del orden de pocos milimetros, lo que confirma que la homografia desde ArUco y la deteccion por color encajan correctamente.
+
+\subsection*{Nota sobre el entorno de desarrollo}
+La logica de vision se verifico con OpenCV en Python sobre imagenes sinteticas, de forma independiente de Gazebo. La ejecucion de la camara dentro del simulador y la medicion del error contra la posicion real de Gazebo se realizan en la maquina con ROS 2 Jazzy y Gazebo Harmonic, siguiendo los pasos del \texttt{README} del paquete. Las capturas de esa ejecucion se anadiran en \texttt{capturas/etapa2/}.
+
+\section{Pruebas previstas en Gazebo}
+Sobre el modelo de la Etapa 1, ya ampliado con la camara y los marcadores, se comprobara:
+\begin{enumerate}
+    \item La camara publica imagenes en \texttt{/camera/image\_raw} a $20$ FPS.
+    \item OpenCV identifica la esfera y los cuatro marcadores (visible en \texttt{/perception/debug\_image}).
+    \item El error entre la posicion estimada y la real se registra en \texttt{datos/etapa2\_validacion.csv}, para distintas posiciones de la esfera.
+    \item La estimacion se mantiene con la plataforma inclinada, gracias a la homografia de ArUco.
+\end{enumerate}
+
+\section{Conclusiones}
+La Etapa 2 define e implementa el sistema de percepcion del proyecto. La eleccion de \textbf{marcadores ArUco para la homografia} y \textbf{deteccion por color para la esfera} responde a dos necesidades: compensar el cambio de perspectiva al inclinar la plataforma y mantener el sistema escalable a laberintos mas grandes sin reescribir codigo. La separacion entre la logica de vision (pura y probada) y los nodos de ROS facilita tanto las pruebas como la futura integracion.
+
+Queda para la siguiente etapa medir el error de estimacion y la latencia dentro de Gazebo, y conectar la salida de la percepcion con el planificador y el controlador.
+
+\end{document}

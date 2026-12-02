@@ -149,6 +149,27 @@
     <xacro:wall r="5" c="1"/>
     <xacro:wall r="6" c="3"/>
     <xacro:wall r="6" c="4"/>
+
+    <!-- Etapa 2: marcadores ArUco en las 4 esquinas de la plataforma.
+         Dan la homografia imagen->tablero. Van dentro de platform_link, asi
+         que se inclinan con el tablero. El orden de los IDs coincide con
+         perception_core.ParametrosPercepcion.aruco_ids: (+x+y)=0, (-x+y)=1,
+         (-x-y)=2, (+x-y)=3. mk_off los coloca fuera del area interior. -->
+    <xacro:property name="mk_size" value="0.030"/>
+    <xacro:property name="mk_off"  value="${interior/2 + 0.014}"/>
+    <xacro:macro name="aruco" params="id x y">
+      <visual name="aruco_${id}">
+        <origin xyz="${x} ${y} 0.0005"/>
+        <geometry><box size="${mk_size} ${mk_size} 0.001"/></geometry>
+        <material name="aruco_${id}_mat">
+          <texture filename="package://maze_platform/materials/textures/aruco_${id}.png"/>
+        </material>
+      </visual>
+    </xacro:macro>
+    <xacro:aruco id="0" x="${mk_off}"  y="${mk_off}"/>
+    <xacro:aruco id="1" x="${-mk_off}" y="${mk_off}"/>
+    <xacro:aruco id="2" x="${-mk_off}" y="${-mk_off}"/>
+    <xacro:aruco id="3" x="${mk_off}"  y="${-mk_off}"/>
   </link>
 
   <gazebo reference="platform_link">

@@ -20,4 +20,8 @@ pytest>=8.0
 # En una instalacion de ROS 2 Jazzy, OpenCV suele venir del sistema
 # (python3-opencv). Fuera de ROS, este paquete lo cubre. El modulo ArUco
 # esta incluido en la serie 4.x de opencv-python.
+#
+# En un entorno SIN pantalla (servidor/CI), usa la variante headless para
+# poder correr las pruebas de la logica de percepcion sin libGL:
+#   pip install "opencv-python-headless>=4.8,<5"
 opencv-python>=4.8,<5

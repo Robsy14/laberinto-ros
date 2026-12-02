@@ -1,0 +1,14 @@
+# Parametros de la percepcion (Etapa 2).
+# Cambiar n y cell_size basta para pasar de 7x7 a 31x31 sin tocar codigo.
+ball_detection_node:
+  ros__parameters:
+    n: 7
+    cell_size: 0.040        # m
+    usar_aruco: true
+    aruco_dict: "DICT_4X4_50"
+    frame_id: "tablero"
+    publicar_debug: true
+
+simulation_validation_node:
+  ros__parameters:
+    csv_path: "datos/etapa2_validacion.csv"
