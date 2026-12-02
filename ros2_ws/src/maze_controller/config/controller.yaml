@@ -1,0 +1,8 @@
+# Parametros del controlador PD (Etapa 4).
+maze_controller_node:
+  ros__parameters:
+    omega_n: 4.0            # frecuencia natural (rad/s)
+    zeta: 0.7              # amortiguamiento
+    tau_v: 0.01           # constante del filtro de velocidad (s)
+    tol_waypoint: 0.010   # m: radio para dar un punto por alcanzado
+    publicar_joints: true  # publicar tambien /cmd_joint_x y /cmd_joint_y

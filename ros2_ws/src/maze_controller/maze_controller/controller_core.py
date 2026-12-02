@@ -1,0 +1,177 @@
+"""Logica pura del controlador (Etapa 4), sin ROS.
+
+Controlador PD por eje con punto de anticipacion (lookahead) sobre la ruta.
+Es la misma ley de control validada en la Etapa 0, pero expresada en el marco
+del tablero CENTRADO en la plataforma (el que usan la percepcion, el planner
+y Gazebo), para que encaje con /ball_position y /maze/path.
+
+Ley de control, por eje:
+
+    theta = clamp( Kp * e  -  Kd * v_filtrada,  -8 deg, +8 deg )
+
+con ganancias de un sistema de segundo orden:
+
+    Kp = omega_n^2 / (k g),   Kd = 2 zeta omega_n / (k g),   k g = (5/7) g
+
+donde e es el error entre el punto de anticipacion sobre la ruta y la posicion
+de la esfera. El punto de anticipacion es el primer punto de la ruta que aun
+no se ha alcanzado (dentro de una tolerancia). Esto evita que la esfera se
+quede pegada en las esquinas: al mirar un punto por delante, el control ya
+empuja hacia el siguiente tramo antes de llegar al vertice.
+
+Al no depender de ROS, se prueba con pytest.
+"""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+from typing import List, Optional, Tuple
+
+G = 9.81
+K_ESFERA = 5.0 / 7.0          # esfera maciza rodando sin deslizar
+K_G = K_ESFERA * G
+LIMITE_ANG = math.radians(8)  # saturacion de la inclinacion por eje
+
+
+def ganancias(omega_n: float = 4.0, zeta: float = 0.7) -> Tuple[float, float]:
+    kp = omega_n ** 2 / K_G
+    kd = 2.0 * zeta * omega_n / K_G
+    return kp, kd
+
+
+def comando_eje(error: float, velocidad: float, kp: float, kd: float) -> float:
+    """Inclinacion de un eje (rad), saturada a +-8 grados."""
+    theta = kp * error - kd * velocidad
+    return max(-LIMITE_ANG, min(LIMITE_ANG, theta))
+
+
+def aceleracion(theta_rad: float) -> float:
+    """Aceleracion de la esfera a lo largo de un eje (m/s^2)."""
+    return K_G * math.sin(theta_rad)
+
+
+@dataclass
+class EstadoControlador:
+    """Estado interno del controlador entre llamadas."""
+    idx: int = 0            # indice del punto de anticipacion actual
+    vfx: float = 0.0        # velocidad filtrada en x
+    vfy: float = 0.0        # velocidad filtrada en y
+
+
+@dataclass
+class ParametrosControl:
+    omega_n: float = 4.0
+    zeta: float = 0.7
+    tau_v: float = 0.01       # constante del filtro de velocidad (s)
+    tol_waypoint: float = 0.010  # m: radio para dar un punto por alcanzado
+    tol_meta: float = 0.004      # m: radio para considerar alcanzada la meta
+
+
+def avanzar_indice(ruta: List[Tuple[float, float]], pos: Tuple[float, float],
+                   idx: int, tol: float) -> int:
+    """Avanza el indice del punto de anticipacion mientras la esfera este lo
+    bastante cerca del punto actual. No retrocede."""
+    ultimo = len(ruta) - 1
+    while idx < ultimo and math.hypot(ruta[idx][0] - pos[0],
+                                      ruta[idx][1] - pos[1]) < tol:
+        idx += 1
+    return idx
+
+
+def calcular_inclinacion(ruta: List[Tuple[float, float]],
+                         pos: Tuple[float, float],
+                         vel: Tuple[float, float],
+                         estado: EstadoControlador,
+                         params: ParametrosControl,
+                         dt: float) -> Tuple[float, float]:
+    """Devuelve (theta_x, theta_y) en rad para la posicion y velocidad dadas.
+
+    Actualiza el estado (indice de anticipacion y velocidad filtrada).
+    """
+    if not ruta:
+        return (0.0, 0.0)
+    kp, kd = ganancias(params.omega_n, params.zeta)
+
+    estado.idx = avanzar_indice(ruta, pos, estado.idx, params.tol_waypoint)
+    objetivo = ruta[estado.idx]
+    ex = objetivo[0] - pos[0]
+    ey = objetivo[1] - pos[1]
+
+    # Filtro de primer orden de la velocidad, para no amplificar el ruido.
+    alpha = dt / (params.tau_v + dt)
+    estado.vfx += alpha * (vel[0] - estado.vfx)
+    estado.vfy += alpha * (vel[1] - estado.vfy)
+
+    thx = comando_eje(ex, estado.vfx, kp, kd)
+    thy = comando_eje(ey, estado.vfy, kp, kd)
+    return (thx, thy)
+
+
+# --------------------------------------------------------------------------
+# Simulacion de lazo cerrado (controlador + modelo fisico), para validar y
+# generar evidencia sin ROS ni Gazebo.
+# --------------------------------------------------------------------------
+@dataclass
+class ResultadoSim:
+    t: list = field(default_factory=list)
+    x: list = field(default_factory=list)
+    y: list = field(default_factory=list)
+    thx: list = field(default_factory=list)
+    thy: list = field(default_factory=list)
+    llego: bool = False
+    tiempo: float = 0.0
+
+
+def simular_seguimiento(ruta: List[Tuple[float, float]],
+                        params: Optional[ParametrosControl] = None,
+                        t_max: float = 12.0, dt: float = 0.001,
+                        ruido: float = 0.0, semilla: Optional[int] = None
+                        ) -> ResultadoSim:
+    """Cierra el lazo controlador + fisica siguiendo la ruta (marco centrado).
+
+    La fisica usa la posicion real; el controlador ve una medicion con ruido
+    gaussiano opcional (desviacion `ruido`, en m). Devuelve el historial y si
+    llego a la meta.
+    """
+    import numpy as np
+    if params is None:
+        params = ParametrosControl()
+    rng = np.random.default_rng(semilla)
+
+    estado = EstadoControlador()
+    x, y = ruta[0]
+    vx = vy = 0.0
+    meta = ruta[-1]
+    res = ResultadoSim()
+
+    t = 0.0
+    for _ in range(int(round(t_max / dt))):
+        if ruido > 0.0:
+            mx = x + rng.normal(0.0, ruido)
+            my = y + rng.normal(0.0, ruido)
+        else:
+            mx, my = x, y
+
+        thx, thy = calcular_inclinacion(ruta, (mx, my), (vx, vy),
+                                        estado, params, dt)
+        vx += aceleracion(thx) * dt
+        vy += aceleracion(thy) * dt
+        x += vx * dt
+        y += vy * dt
+        t += dt
+
+        res.t.append(t)
+        res.x.append(x)
+        res.y.append(y)
+        res.thx.append(thx)
+        res.thy.append(thy)
+
+        if (estado.idx == len(ruta) - 1
+                and math.hypot(meta[0] - x, meta[1] - y) < params.tol_meta
+                and math.hypot(vx, vy) < 0.004):
+            res.llego = True
+            break
+
+    res.tiempo = t
+    return res
