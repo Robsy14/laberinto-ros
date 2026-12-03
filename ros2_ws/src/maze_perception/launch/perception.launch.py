@@ -17,7 +17,8 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 
 
@@ -32,8 +33,9 @@ VENV_PY = os.environ.get(
 
 
 def generate_launch_description():
-    pkg = get_package_share_directory("maze_perception")
-    config = os.path.join(pkg, "config", "perception.yaml")
+    # Archivo de parametros: config/<config>. perception.yaml = 7x7.
+    config = PathJoinSubstitution([
+        FindPackageShare("maze_perception"), "config", LaunchConfiguration("config")])
 
     usar_debug = LaunchConfiguration("debug_view")
 
@@ -92,6 +94,8 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument("config", default_value="perception.yaml",
+                              description="yaml de config/ (perception_31x31.yaml para el 31x31)"),
         DeclareLaunchArgument("debug_view", default_value="false",
                               description="Abrir rqt_image_view con la imagen de depuracion"),
         bridge_image,

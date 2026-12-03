@@ -26,7 +26,7 @@ SIMBOLO = {0: ".", 1: "#", 2: "S", 3: "G"}
 def main():
     n_celdas = int(sys.argv[1]) if len(sys.argv) > 1 else 15
     semilla = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    cell_size = float(sys.argv[3]) if len(sys.argv) > 3 else 0.010
+    cell_size = float(sys.argv[3]) if len(sys.argv) > 3 else 0.015
     lado = 2 * n_celdas + 1
     salida = sys.argv[4] if len(sys.argv) > 4 else os.path.join(
         AQUI, "..", "maps", f"laberinto_{lado}x{lado}.txt")

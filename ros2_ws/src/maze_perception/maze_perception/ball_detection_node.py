@@ -35,6 +35,9 @@ class BallDetectionNode(Node):
         self.declare_parameter("aruco_dict", "DICT_4X4_50")
         self.declare_parameter("frame_id", "tablero")
         self.declare_parameter("publicar_debug", True)
+        # Distancia del centro de la plataforma al centro de cada ArUco (m).
+        # 0.170 en el 7x7; el modelo grande la calcula al generarse.
+        self.declare_parameter("aruco_off", 0.170)
 
         n = self.get_parameter("n").value
         cell = self.get_parameter("cell_size").value
@@ -45,6 +48,7 @@ class BallDetectionNode(Node):
 
         self.params = pc.ParametrosPercepcion(
             n=n, cell_size=cell, usar_aruco=usar_aruco, aruco_dict=aruco_dict,
+            aruco_off=self.get_parameter("aruco_off").value,
         )
         self.detector = pc.crear_detector_aruco(self.params) if usar_aruco else None
         self.bridge = CvBridge()

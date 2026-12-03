@@ -1,0 +1,16 @@
+# Parametros de la percepcion para el laberinto 31x31 (Etapa 7).
+# Mismo codigo que el 7x7; solo cambian el tamano del laberinto y la posicion
+# de los marcadores, que salen de generar_modelo_grande.py.
+ball_detection_node:
+  ros__parameters:
+    n: 31
+    cell_size: 0.015        # m
+    aruco_off: 0.2625       # m, centro de cada ArUco (lo imprime el generador)
+    usar_aruco: true
+    aruco_dict: "DICT_4X4_50"
+    frame_id: "tablero"
+    publicar_debug: true
+
+simulation_validation_node:
+  ros__parameters:
+    csv_path: "datos/etapa7_validacion.csv"

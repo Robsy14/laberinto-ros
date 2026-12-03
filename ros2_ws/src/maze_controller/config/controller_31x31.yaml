@@ -1,0 +1,12 @@
+# Parametros del controlador para el laberinto 31x31 (Etapa 7).
+# Misma ley de control que el 7x7. Cambian las distancias, que dependen del
+# tamano de celda (15 mm en vez de 40 mm).
+maze_controller_node:
+  ros__parameters:
+    omega_n: 4.0            # rad/s
+    zeta: 1.0
+    tau_v: 0.05            # s
+    celda: 0.015           # m, tamano de celda
+    tol_waypoint: 0.011    # m, ~0.75 celdas (en el 7x7: 0.030 m)
+    limite_ang: 0.120      # rad, el mismo que el 7x7
+    publicar_joints: true

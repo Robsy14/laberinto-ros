@@ -48,6 +48,7 @@ class MazeControllerNode(Node):
         self.declare_parameter("tau_v", 0.01)
         self.declare_parameter("tol_waypoint", 0.010)
         self.declare_parameter("limite_ang", cc.LIMITE_ANG)
+        self.declare_parameter("celda", 0.040)
         self.declare_parameter("publicar_joints", True)
 
         self.params = cc.ParametrosControl(
@@ -56,6 +57,7 @@ class MazeControllerNode(Node):
             tau_v=self.get_parameter("tau_v").value,
             tol_waypoint=self.get_parameter("tol_waypoint").value,
             limite_ang=self.get_parameter("limite_ang").value,
+            celda=self.get_parameter("celda").value,
         )
         self.publicar_joints = self.get_parameter("publicar_joints").value
 

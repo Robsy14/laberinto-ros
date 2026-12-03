@@ -1,6 +1,6 @@
 ; Laberinto 31x31 de la Etapa 0 (generador_laberintos.generar(n=15, semilla=0, p_bucle=0.1)).
 ; Simbolos: # pared, . libre, S inicio, G salida.
-; cell_size = 0.01
+; cell_size = 0.015
 ###############################
 #S......#.............#...#...#
 #######.#########.#####.#.#.#.#

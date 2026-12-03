@@ -13,7 +13,7 @@ Visualization Manager:
       Enabled: true
       Color: 160; 160; 160
       Plane Cell Count: 34
-      Cell Size: 0.01
+      Cell Size: 0.015
       Reference Frame: tablero
     - Class: rviz_default_plugins/Map
       Name: Map
@@ -33,7 +33,7 @@ Visualization Manager:
         Reliability Policy: Reliable
       Color: 25; 120; 255
       Line Style: Billboards
-      Line Width: 0.004
+      Line Width: 0.005
       Pose Style: None
       Pose Color: 255; 85; 0
       Pose Radius: 0.002
@@ -51,7 +51,7 @@ Visualization Manager:
     Current:
       Class: rviz_default_plugins/Orbit
       Name: Current View
-      Distance: 0.62
+      Distance: 0.85
       Focal Point:
         X: 0
         Y: 0

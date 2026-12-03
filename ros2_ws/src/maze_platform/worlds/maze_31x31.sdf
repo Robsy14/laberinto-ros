@@ -1,0 +1,113 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <!-- Etapa 7: mundo para el laberinto 31x31 (celda 15 mm). Misma fisica,
+       luz y plugins que maze.sdf; cambian la camara y la esfera. -->
+  <world name="maze_world">
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+    <gravity>0 0 -9.81</gravity>
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-contact-system"
+            name="gz::sim::systems::Contact"/>
+    <light type="directional" name="sol">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 5 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>10 10</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>10 10</size></plane></geometry>
+          <material>
+            <ambient>0.4 0.4 0.4 1</ambient>
+            <diffuse>0.6 0.6 0.6 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <!-- Etapa 2: camara virtual cenital fija.
+         Mira el tablero desde arriba (eje optico hacia -Z). Es un modelo
+         estatico, independiente de la plataforma: al inclinarse el tablero,
+         la perspectiva cambia y por eso la homografia se recupera con ArUco.
+         Etapa 7: 1280x960 y a 1.15 m para encuadrar la plataforma de 590 mm con
+         celdas de 15 mm (~21 px por celda, ~17 px por esfera). -->
+    <model name="camera">
+      <static>true</static>
+      <pose>0 0 1.15 0 1.5708 0</pose>
+      <link name="link">
+        <sensor name="cenital" type="camera">
+          <camera>
+            <horizontal_fov>0.80</horizontal_fov>
+            <image>
+              <width>1280</width>
+              <height>960</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip><near>0.05</near><far>2.5</far></clip>
+          </camera>
+          <always_on>true</always_on>
+          <update_rate>20</update_rate>
+          <topic>/camera/image_raw</topic>
+        </sensor>
+      </link>
+    </model>
+
+    <model name="ball">
+      <pose>-0.210 0.210 0.066 0 0 0</pose>
+      <!-- Etapa 2: publica la pose real de la esfera (ground truth) para
+           validar la estimacion visual. No interviene en el control. -->
+      <plugin filename="gz-sim-pose-publisher-system"
+              name="gz::sim::systems::PosePublisher">
+        <publish_link_pose>false</publish_link_pose>
+        <publish_model_pose>true</publish_model_pose>
+        <use_pose_vector_msg>false</use_pose_vector_msg>
+        <static_publisher>false</static_publisher>
+      </plugin>
+      <link name="link">
+        <inertial>
+          <mass>0.00710</mass>
+          <inertia>
+            <ixx>1.023e-07</ixx><iyy>1.023e-07</iyy><izz>1.023e-07</izz>
+            <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+          </inertia>
+        </inertial>
+        <collision name="collision">
+          <geometry><sphere><radius>0.006</radius></sphere></geometry>
+          <surface>
+            <friction>
+              <ode><mu>0.6</mu><mu2>0.6</mu2></ode>
+            </friction>
+            <contact>
+              <ode><kp>1e6</kp><kd>100</kd></ode>
+            </contact>
+          </surface>
+        </collision>
+        <visual name="visual">
+          <geometry><sphere><radius>0.006</radius></sphere></geometry>
+          <material>
+            <ambient>0.8 0.1 0.1 1</ambient>
+            <diffuse>0.9 0.1 0.1 1</diffuse>
+            <specular>0.5 0.5 0.5 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+  </world>
+</sdf>

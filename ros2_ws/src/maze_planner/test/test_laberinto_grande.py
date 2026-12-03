@@ -35,7 +35,7 @@ def test_dimensiones_y_extremos(lab31):
     assert lab31.n == 31
     assert lab31.start == (1, 1)
     assert lab31.goal == (29, 29)
-    assert lab31.cell_size == pytest.approx(0.010)
+    assert lab31.cell_size == pytest.approx(0.015)
 
 
 def test_ruta_coincide_con_etapa0(lab31):
@@ -58,13 +58,13 @@ def test_sin_ruta_si_la_meta_es_pared(lab31):
     assert lab31.astar(lab31.start, (0, 0)) is None
 
 
-def test_tablero_centrado_y_del_mismo_tamano(lab31):
-    """Con celda de 10 mm el 31x31 ocupa 310 mm, casi lo mismo que el 7x7
-    (280 mm), y el centro del laberinto sigue en el origen del tablero."""
+def test_tablero_centrado(lab31):
+    """Con celda de 15 mm el 31x31 ocupa 465 mm y el centro del laberinto
+    sigue en el origen del tablero, igual que en el 7x7."""
     assert lab31.celda_a_tablero((15, 15)) == (0.0, 0.0)
     xs, ys = lab31.celda_a_tablero(lab31.start)
-    assert xs == pytest.approx(-0.140)
-    assert ys == pytest.approx(0.140)
+    assert xs == pytest.approx(-0.210)
+    assert ys == pytest.approx(0.210)
 
 
 def test_7x7_no_cambia():

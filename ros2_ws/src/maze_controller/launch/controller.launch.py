@@ -12,12 +12,16 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
+from launch.actions import DeclareLaunchArgument
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    pkg = get_package_share_directory("maze_controller")
-    config = os.path.join(pkg, "config", "controller.yaml")
+    # Archivo de parametros: config/<config>. controller.yaml = 7x7.
+    config = PathJoinSubstitution([
+        FindPackageShare("maze_controller"), "config", LaunchConfiguration("config")])
 
     controlador = Node(
         package="maze_controller",
@@ -27,4 +31,8 @@ def generate_launch_description():
         parameters=[config],
     )
 
-    return LaunchDescription([controlador])
+    return LaunchDescription([
+        DeclareLaunchArgument("config", default_value="controller.yaml",
+                              description="yaml de config/ (controller_31x31.yaml para el 31x31)"),
+        controlador,
+    ])

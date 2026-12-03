@@ -27,6 +27,7 @@ setup(
         "console_scripts": [
             "ball_detection_node = maze_perception.ball_detection_node:main",
             "validation_node = maze_perception.validation_node:main",
+            "gt_relay_node = maze_perception.gt_relay_node:main",
         ],
     },
 )

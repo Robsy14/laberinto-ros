@@ -68,10 +68,11 @@ class ParametrosControl:
     tol_waypoint: float = 0.010  # m: radio para dar un punto por alcanzado
     tol_meta: float = 0.004      # m: radio para considerar alcanzada la meta
     limite_ang: float = LIMITE_ANG  # saturacion de inclinacion por eje (rad)
+    celda: float = 0.040        # m: tamano de celda del laberinto (0.040 en el 7x7)
 
 
 def avanzar_indice(ruta: List[Tuple[float, float]], pos: Tuple[float, float],
-                   idx: int, tol: float) -> int:
+                   idx: int, tol: float, celda: float = 0.040) -> int:
     """Devuelve el indice del punto de anticipacion (lookahead).
 
     Estrategia de persecucion pura, robusta a que la esfera se salga de la
@@ -102,7 +103,7 @@ def avanzar_indice(ruta: List[Tuple[float, float]], pos: Tuple[float, float],
 
     # Reenganche tras reubicacion: la esfera esta lejos del objetivo actual.
     dist_idx = math.hypot(ruta[idx][0] - pos[0], ruta[idx][1] - pos[1])
-    CELDA = 0.04
+    CELDA = celda
     if dist_idx > 1.5 * CELDA:
         # Waypoint global mas cercano (puede estar ANTES de idx).
         g_mejor = 0
@@ -141,7 +142,8 @@ def calcular_inclinacion(ruta: List[Tuple[float, float]],
         return (0.0, 0.0)
     kp, kd = ganancias(params.omega_n, params.zeta)
 
-    estado.idx = avanzar_indice(ruta, pos, estado.idx, params.tol_waypoint)
+    estado.idx = avanzar_indice(ruta, pos, estado.idx, params.tol_waypoint,
+                                params.celda)
     objetivo = ruta[estado.idx]
     ex = objetivo[0] - pos[0]
     ey = objetivo[1] - pos[1]
