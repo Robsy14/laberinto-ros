@@ -1,0 +1,349 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== PAQUETES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+
+% Buscar imagenes en todas las carpetas de capturas
+\graphicspath{{capturas/}{capturas/etapa1/}{capturas/etapa2/}{capturas/etapa3/}
+              {capturas/etapa4/}{capturas/etapa5/}{capturas/etapa6/}}
+
+\hypersetup{
+    colorlinks=true, linkcolor=blue, urlcolor=blue, citecolor=blue,
+    pdftitle={Informe final - Plataforma robotica de laberinto},
+    pdfauthor={Lina Robsana Jamioy Tisoy, Tomas Rocha Castano}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Robotica -- Proyecto final}
+\fancyhead[R]{Informe final}
+\fancyfoot[C]{\thepage}
+
+% Figura compacta
+\newcommand{\figura}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.68\linewidth]{#1}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+% Caja de video por etapa
+\newcommand{\video}[2]{%
+    \begin{center}
+    \fbox{\parbox{0.92\linewidth}{\centering \textbf{Video #1:}\\ \url{#2}}}
+    \end{center}
+}
+
+\begin{document}
+
+% ===================== PORTADA =====================
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE COLOMBIA}}\\[0.3cm]
+    {\large Sede Manizales}\\[1.8cm]
+    {\Huge \textbf{Plataforma robotica de laberinto con control autonomo mediante ROS 2 y vision artificial}}\\[0.5cm]
+    {\Large Informe final}\\[1.8cm]
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\large \textbf{Curso:} Robotica \quad\textbf{Codigo:} MAN-4101136-1-2026-02}\\[0.4cm]
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
+    {\Large \textbf{Integrantes:}}\\[0.3cm]
+    {\large Lina Robsana Jamioy Tisoy}\\
+    {\large Tomas Rocha Castano}\\[1.5cm]
+    {\large \textbf{Profesor:}}\\
+    {\large Jaime Enrique Arango Castro}\\[1.5cm]
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ===================== 1. INTRODUCCION =====================
+\section{De que trata el proyecto}
+Imaginen uno de esos juguetes en los que hay que llevar una bolita hasta la
+salida de un laberinto inclinando una tablita con las manos. Este proyecto es
+exactamente eso, pero hecho por un robot: una plataforma que se inclina en dos
+ejes, una esfera que rueda por un laberinto, y un sistema que decide como
+inclinar la plataforma para llevar la esfera desde la entrada hasta la salida,
+\textbf{sin que nadie la controle a mano}.
+
+Para lograrlo, el sistema tiene que hacer cuatro cosas, igual que haria una
+persona: \emph{ver} donde esta la bola (percepcion), \emph{pensar} un camino
+hasta la salida (planificacion), \emph{decidir} como inclinar la plataforma
+(control) y \emph{mover} la plataforma (actuacion). Todo esto corre sobre
+ROS 2 y se simula en Gazebo.
+
+La idea central del trabajo fue \textbf{construirlo por partes}, una etapa
+sobre la anterior. Primero probamos la logica en un programa sencillo de
+Python; cuando funciono, la llevamos a un mundo 3D; luego le anadimos los ojos,
+despues el cerebro que planifica, despues el que controla, y al final
+conectamos todo. Asi, cuando algo fallaba, sabiamos exactamente en que parte
+buscar. Este informe cuenta ese recorrido etapa por etapa, y en cada una
+explicamos \textbf{que hicimos y por que lo elegimos asi}.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}cll@{}}
+        \toprule
+        \textbf{Etapa} & \textbf{Que anade} & \textbf{Herramienta principal} \\
+        \midrule
+        0 & La logica, probada en 2D & Python \\
+        1 & El mundo 3D y la fisica & Gazebo + URDF/SDF \\
+        2 & Los ojos (ver la bola) & OpenCV + ArUco \\
+        3 & El camino (planificar) & A* como nodo ROS 2 \\
+        4 & El control (como inclinar) & Controlador PD \\
+        5 & Conectar todo & ROS 2 (integracion) \\
+        6 & Probarlo a fondo & Bateria de recorridos \\
+        \bottomrule
+    \end{tabular}
+    \caption{Las etapas del proyecto y lo que aporta cada una.}
+\end{table}
+
+\section{Las herramientas y por que las elegimos}
+Antes de entrar a las etapas, vale la pena explicar por que usamos lo que
+usamos, porque es una de las preguntas naturales al ver el proyecto.
+
+\begin{itemize}
+    \item \textbf{ROS 2 (Jazzy).} Es el estandar en robotica para que varios
+    programas (nodos) se comuniquen entre si enviando mensajes. En lugar de un
+    programa gigante, tenemos piezas pequenas (ver, planificar, controlar) que
+    se pasan datos. Esto hace el sistema facil de probar por partes y de
+    cambiar sin romper el resto.
+    \item \textbf{Gazebo Harmonic.} Es el simulador fisico. Nos deja probar la
+    gravedad, la friccion y las colisiones de la esfera sin construir nada
+    fisico, y ademas nos da la posicion \emph{real} de la bola, que usamos
+    para comprobar si nuestra vision acierta.
+    \item \textbf{OpenCV con ArUco.} OpenCV es la libreria de vision por
+    computador mas usada. Los marcadores ArUco (esos cuadros blanco y negro)
+    sirven para saber donde esta el tablero en la imagen aunque se incline.
+    \item \textbf{Python.} Rapido para escribir y para la vision; suficiente
+    para la velocidad que necesitamos.
+\end{itemize}
+
+% ===================== ETAPA 0 =====================
+\section{Etapa 0 -- La logica, probada primero en 2D}
+\textbf{Que hicimos.} Antes de complicarnos con un mundo 3D, construimos una
+version simple en Python: un laberinto dibujado como una cuadricula, un
+algoritmo que encuentra el camino, un modelo sencillo de como rueda la esfera
+y un controlador que la guia. Todo en dos dimensiones y con la posicion exacta
+conocida. Asi comprobamos que la \emph{logica} era correcta antes de meter los
+errores propios de la simulacion 3D.
+
+\textbf{Por que A* y no otro planificador.} Esta es una de las decisiones
+clave, y la justificamos con datos. Comparamos A* con Dijkstra, otro algoritmo
+clasico. Los dos encuentran \textbf{el camino mas corto} (el mismo numero de
+pasos), pero A* usa una \emph{pista} (una estimacion de cuan lejos esta la
+meta) para no perder tiempo explorando por donde no vale la pena. El resultado
+se ve en la tabla~\ref{tab:astar}: A* explora muchas menos casillas y es mas
+rapido, llegando a la misma solucion. Por eso elegimos A*.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        \textbf{Caso} & \textbf{Pasos A*} & \textbf{Pasos Dijkstra} &
+        \textbf{Casillas A*} & \textbf{Casillas Dijkstra} \\
+        \midrule
+        Laberinto 7x7  & 12 & 12 & \textbf{12} & 27 \\
+        Abierto 7x7    & 12 & 12 & \textbf{12} & 48 \\
+        Abierto 11x11  & 20 & 20 & \textbf{20} & 120 \\
+        \bottomrule
+    \end{tabular}
+    \caption{A* y Dijkstra dan el mismo camino, pero A* explora muchas menos
+    casillas (y por eso es mas rapido). Datos de la Etapa 0.}
+    \label{tab:astar}
+\end{table}
+
+\textbf{El modelo fisico y el control.} Modelamos la esfera como una bola que
+rueda sin resbalar: al inclinar un angulo $\theta$, acelera segun
+$a = \tfrac{5}{7}\,g\sin\theta$. Para guiarla usamos un \textbf{controlador
+PD}, que mira el error entre donde esta la bola y el siguiente punto del camino
+y calcula cuanto inclinar. Elegimos PD (y no algo mas complejo) porque el
+sistema es simple y el PD da una respuesta rapida y estable sin necesidad de
+mas.
+
+\figura{etapa0_24_ejemplo_laberinto}
+{Etapa 0: el laberinto y el camino que encuentra A*, todo en 2D.}
+{fig:e0}
+
+\video{de la Etapa 0 (busqueda A* vs Dijkstra y recorrido)}{PENDIENTE-YOUTUBE-E0}
+
+% ===================== ETAPA 1 =====================
+\section{Etapa 1 -- El mundo 3D en Gazebo}
+\textbf{Que hicimos.} Llevamos el laberinto a un mundo tridimensional con
+fisica real: una plataforma que se inclina en dos ejes (como dos bisagras
+perpendiculares), el laberinto de $7\times7$ y la esfera. Lo describimos con
+URDF/Xacro (el formato estandar para robots) y comprobamos que todo se carga,
+que las articulaciones giran dentro de su limite y que la esfera cae, rueda y
+choca con las paredes como deberia.
+
+\textbf{Por que este paso por separado.} Separar el modelo 3D de la logica nos
+permitio asegurarnos de que la \emph{fisica} se comportaba bien antes de pedir
+que ademas la bola siguiera un camino. Si algo rodaba raro, sabiamos que era la
+fisica y no el control.
+
+\figura{etapa1_01_modelo_cargado}
+{Etapa 1: la plataforma, el laberinto y la esfera cargados en Gazebo.}
+{fig:e1}
+
+\video{de la Etapa 1 (la esfera rueda y choca con las paredes)}{PENDIENTE-YOUTUBE-E1}
+
+% ===================== ETAPA 2 =====================
+\section{Etapa 2 -- Los ojos del sistema (percepcion)}
+\textbf{Que hicimos.} Le pusimos una camara cenital (mirando desde arriba) al
+mundo, y con OpenCV el sistema estima donde esta la esfera. Son dos piezas que
+se complementan: los \textbf{marcadores ArUco} en las esquinas dicen donde esta
+el tablero (aunque se incline), y la \textbf{deteccion por color} encuentra la
+bola roja. Juntando ambos, pasamos la posicion de la bola de pixeles a
+coordenadas reales del tablero.
+
+\textbf{Por que ArUco y por que color.} La camara es fija, pero el tablero se
+inclina, asi que lo que se ve cambia de perspectiva. Los ArUco resuelven esto:
+como sabemos donde estan sus esquinas en cada instante, calculamos la
+correccion (una \emph{homografia}) en cada cuadro, sin depender de los angulos
+comandados. Ademas sirven igual para un laberinto mas grande. Para la bola
+usamos color porque es el unico objeto rojo saturado de la escena: es simple,
+rapido y fiable, mas que buscar circulos.
+
+\textbf{Resultado.} Comparamos nuestra estimacion con la posicion real que da
+Gazebo: el error fue de \textbf{1.7 mm de media}, muy por debajo del tamano de
+una celda (40 mm). Es decir, el sistema ve la bola con mucha precision.
+
+\figura{etapa2_gz_deteccion_3_3}
+{Etapa 2: la camara ve el tablero; en azul los 4 marcadores ArUco detectados y
+en verde la esfera localizada, con su celda.}
+{fig:e2}
+
+\video{de la Etapa 2 (deteccion de ArUco y de la esfera)}{PENDIENTE-YOUTUBE-E2}
+
+% ===================== ETAPA 3 =====================
+\section{Etapa 3 -- El planificador como nodo de ROS 2}
+\textbf{Que hicimos.} Tomamos el A* que ya habiamos validado en la Etapa 0 y
+lo convertimos en un nodo de ROS 2 (\texttt{maze\_planner\_node}) que publica
+el mapa y la ruta en mensajes estandar. Lo importante aqui no fue reinventar el
+algoritmo, sino \textbf{integrarlo} con las interfaces correctas, para que el
+resto del sistema pueda usar la ruta.
+
+\textbf{Por que reutilizar la logica.} Como el A* ya estaba probado en 2D, solo
+tuvimos que envolverlo. Incluso dejamos una prueba que compara la ruta del nodo
+con la de la Etapa 0 para asegurarnos de que son identicas (12 pasos de la
+entrada a la salida).
+
+\figura{etapa3_03_rviz}
+{Etapa 3: el nodo publica el mapa (gris) y la ruta A* (azul), vistos en RViz.}
+{fig:e3}
+
+\video{de la Etapa 3 (la ruta planificada en RViz)}{PENDIENTE-YOUTUBE-E3}
+
+% ===================== ETAPA 4 =====================
+\section{Etapa 4 -- El control (como inclinar la plataforma)}
+\textbf{Que hicimos.} Convertimos el controlador PD en un nodo de ROS 2 que
+toma la posicion de la bola y la ruta, y calcula cuanto inclinar cada eje.
+Usa un \textbf{punto de anticipacion}: en vez de perseguir la posicion exacta
+de la bola, apunta a un punto un poco mas adelante en el camino. Esto es clave
+en las esquinas, porque hace que la bola empiece a girar antes de chocar con la
+pared.
+
+\textbf{Por que asi.} Las esquinas de 90 grados eran el punto de riesgo (la
+bola podia quedarse pegada). El punto de anticipacion lo resuelve, y lo
+comprobamos: la bola toma las curvas sin atascarse, con inclinaciones siempre
+por debajo del limite.
+
+\figura{etapa4_01_trayectoria}
+{Etapa 4: la trayectoria real (roja) sigue de cerca la ruta planificada
+(azul), suavizando las esquinas.}
+{fig:e4}
+
+\video{de la Etapa 4 (seguimiento de la ruta e inclinaciones)}{PENDIENTE-YOUTUBE-E4}
+
+% ===================== ETAPA 5 =====================
+\section{Etapa 5 -- Conectar todo (integracion)}
+\textbf{Que hicimos.} Unimos las cuatro piezas en un solo lanzamiento que
+cierra el lazo: la camara ve la bola, la percepcion estima su posicion, el
+planificador da la ruta, el control calcula las inclinaciones, la plataforma se
+mueve y la bola rueda... y la camara la vuelve a ver. El sistema completo lleva
+la esfera desde la entrada hasta la salida \textbf{sin intervencion humana}.
+
+\textbf{Lo que aprendimos al integrar.} Como advertia el plan, los valores que
+funcionaban en Python no servian tal cual en 3D. Tuvimos que ajustar el mapeo
+de ejes, suavizar las ganancias, nivelar la plataforma al arrancar y hacer la
+percepcion mas robusta cuando el tablero se inclina. Son ajustes tipicos de
+pasar de la teoria a la simulacion real.
+
+\figura{etapa5_camara_sistema}
+{Etapa 5: un cuadro del sistema completo en marcha; la bola se mueve guiada por
+el lazo cerrado.}
+{fig:e5}
+
+\video{de la Etapa 5 (recorrido completo del sistema integrado)}{https://youtu.be/ZQnO870BzOs}
+
+% ===================== ETAPA 6 =====================
+\section{Etapa 6 -- Pruebas a fondo}
+\textbf{Que hicimos.} Probamos el sistema con varios recorridos distintos
+(distintas entradas y salidas), repitiendo cada uno, y medimos cuantos
+completaba y con cuanta precision. No anadimos nada nuevo: aqui el objetivo era
+\textbf{medir con honestidad} lo construido.
+
+\textbf{Resultado.} El sistema completa \textbf{7 de 8} recorridos probados
+($\approx 88\%$), y cuando llega lo hace con pocos milimetros de error (por
+debajo de 5 mm). Un recorrido quedo intermitente. Un hallazgo util: al
+principio varios recorridos fallaban porque la bola se quedaba pegada en una
+esquina; subir un poco la inclinacion maxima (de 6 a casi 7 grados) la
+desatascaba, y la mayoria paso a completarse.
+
+\figura{etapa6_resumen}
+{Etapa 6: recorridos completados (izquierda) y precision de los que llegan
+(derecha, todos bajo el criterio de 5 mm).}
+{fig:e6}
+
+\video{de la Etapa 6 (pruebas con distintos recorridos)}{https://youtu.be/6Oflwet3Vpo}
+
+% ===================== RESULTADOS =====================
+\section{Resultados globales}
+\begin{itemize}
+    \item El sistema guia la esfera de la entrada a la salida de forma
+    autonoma, cerrando el lazo vision--planificacion--control en Gazebo.
+    \item La percepcion estima la posicion con \textbf{1.7 mm} de error medio.
+    \item En las pruebas generales completa \textbf{7 de 8} recorridos, con
+    error de llegada menor a 5 mm.
+    \item Cada modulo tiene pruebas automaticas que pasan, y la arquitectura en
+    nodos de ROS 2 permitio desarrollar y depurar por partes.
+\end{itemize}
+
+% ===================== TRABAJO FUTURO =====================
+\section{Trabajo futuro}
+\begin{itemize}
+    \item \textbf{Mas robustez:} lograr que todos los recorridos lleguen
+    siempre, con sintonia mas fina o replanificacion cuando la bola se desvia.
+    \item \textbf{Laberinto mas grande (31x31):} el planificador y el control
+    se reutilizan casi directos; el reto esta en la percepcion, porque celdas
+    mas pequenas exigen una camara de mas resolucion.
+    \item \textbf{Reconocer la entrada y la salida} marcandolas en el tablero
+    (por ejemplo con las letras S y G) y detectandolas por vision.
+    \item \textbf{Implementacion fisica:} llevar el sistema a una plataforma
+    real con servomotores y una camara.
+\end{itemize}
+
+\section{Conclusion}
+Construir el sistema por etapas, probando cada pieza antes de anadir la
+siguiente, fue lo que hizo manejable un proyecto con muchas partes. Al final
+tenemos un robot que resuelve el laberinto solo, con una vision precisa, una
+planificacion eficiente y un control estable, todo integrado en ROS 2 y
+validado en Gazebo. Cada decision (A* por eficiente, ArUco por robusto a la
+inclinacion, PD por simple y suficiente, ROS 2 por modular) respondio a una
+necesidad concreta del problema.
+
+\end{document}
