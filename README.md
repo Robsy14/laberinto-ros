@@ -17,6 +17,7 @@ y simulado en Gazebo Harmonic. El diseño es escalable a laberintos más grandes
 | 4 | Control PD con punto de anticipación (`maze_controller`) | ✅ |
 | 5 | Integración del sistema y lazo cerrado (`maze_bringup`) | ✅ |
 | 6 | Pruebas generales (batería de recorridos) | ✅ |
+| 7 | Ampliación al laberinto 31×31 de la Etapa 0 | ✅ |
 
 Cada etapa tiene su informe en `docs/` (LaTeX + PDF) con su evidencia.
 
@@ -30,6 +31,9 @@ Cada etapa tiene su informe en `docs/` (LaTeX + PDF) con su evidencia.
   frente al *ground truth* de Gazebo de **1.7 mm** de media (1740 muestras).
 - **Pruebas generales (Etapa 6):** el sistema completa **7 de 8** recorridos
   probados (≈88%), con error de llegada de pocos milímetros (< 5 mm).
+- **Laberinto 31×31 (Etapa 7):** el mismo software, con parámetros nuevos,
+  lleva la esfera de S a G en **5 de 5** recorridos con la cámara (≈25 s,
+  1.7 mm de error de percepción).
 
 ## Estructura del repositorio
 
@@ -108,6 +112,10 @@ ros2 launch maze_controller controller.launch.py
 # Etapa 5: sistema completo (lazo cerrado). Con rviz:=true muestra la ruta.
 ros2 launch maze_bringup sistema.launch.py
 ros2 launch maze_bringup sistema.launch.py rviz:=true
+
+# Etapa 7: laberinto 31x31 (planificador solo, o sistema completo)
+ros2 launch maze_planner planner.launch.py mapa:=31x31 rviz:=true
+ros2 launch maze_bringup sistema_grande.launch.py rviz:=true
 ```
 
 Cada paquete tiene su propio `README.md` con detalles. Las pruebas de cada

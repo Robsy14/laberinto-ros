@@ -1,0 +1,271 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== PAQUETES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\graphicspath{{capturas/etapa7/}{capturas/}}
+
+\hypersetup{
+    colorlinks=true, linkcolor=blue, urlcolor=blue,
+    pdftitle={Etapa 7: laberinto 31x31 -- Informe de presentación},
+    pdfauthor={Lina Robsana Jamioy Tisoy, Tomas Rocha Castano}
+}
+
+\definecolor{codebg}{rgb}{0.95,0.95,0.95}
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{codebg}, commentstyle=\color{codegreen},
+    keywordstyle=\color{codepurple}, numberstyle=\tiny\color{codegray},
+    stringstyle=\color{blue}, basicstyle=\ttfamily\footnotesize,
+    breaklines=true, captionpos=b, numbers=left, numbersep=5pt,
+    tabsize=2, frame=single
+}
+\lstset{style=mystyle}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Robotica -- Proyecto final}
+\fancyhead[R]{Etapa 7: laberinto 31x31}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\figura}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.72\linewidth]{#1}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+% Caja de video
+\newcommand{\video}[2]{%
+    \begin{center}
+    \fbox{\parbox{0.92\linewidth}{\centering \textbf{Video #1:}\\ \url{#2}}}
+    \end{center}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE COLOMBIA}}\\[0.3cm]
+    {\large Sede Manizales}\\[2cm]
+    {\Huge \textbf{Plataforma robotica de laberinto con control autonomo mediante ROS 2 y vision artificial}}\\[0.5cm]
+    {\Large Informe de presentacion: Etapa 7}\\[0.3cm]
+    {\large Ampliacion a un laberinto de 31x31}\\[2cm]
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\large \textbf{Curso:} Robotica}\\
+    {\large \textbf{Codigo:} MAN-4101136-1-2026-02}\\[0.4cm]
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
+    {\Large \textbf{Integrantes:}}\\[0.4cm]
+    {\large Lina Robsana Jamioy Tisoy}\\
+    {\large Tomas Rocha Castano}\\[2cm]
+    {\large \textbf{Profesor:}}\\
+    {\large Jaime Enrique Arango Castro}\\[2cm]
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduccion}
+Las Etapas 0 a 6 construyeron y probaron el sistema completo sobre un laberinto
+de $7 \times 7$ celdas. La Etapa 7 responde una pregunta concreta: \textbf{lo que
+ya se hizo, sirve para un laberinto mas grande?} Para comprobarlo se uso el
+laberinto de $31 \times 31$ de la Etapa 0, el mismo de la comparacion entre A* y
+Dijkstra, y se llevo por todas las capas del sistema: planificacion, modelo en
+Gazebo, percepcion y control. Ademas se marcaron la entrada y la salida con
+placas con las letras S y G.
+
+El trabajo se hizo en dos fases. En la primera se comprobo que el planificador
+escala. En la segunda se construyo el laberinto en Gazebo y se cerro el lazo
+completo con la camara.
+
+\section{Objetivos de la Etapa 7}
+\begin{enumerate}
+    \item Planificar sobre el laberinto $31 \times 31$ de la Etapa 0 con el mismo nodo de ROS 2 de la Etapa 3.
+    \item Construir ese laberinto en Gazebo a partir del mismo archivo de mapa, para que planificador y simulador usen siempre el mismo laberinto.
+    \item Marcar visualmente la entrada (S) y la salida (G).
+    \item Reutilizar la percepcion y el control cambiando solo parametros, sin reescribir su logica.
+    \item Medir si el sistema completo lleva la esfera de S a G de forma repetible.
+\end{enumerate}
+
+\section{Que se reutilizo y que cambio}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}p{3cm}p{5.2cm}p{5.6cm}@{}}
+        \toprule
+        \textbf{Modulo} & \textbf{Se reutilizo} & \textbf{Cambio} \\
+        \midrule
+        Planificador & A* y el nodo de ROS 2, igual que en la Etapa 3 & El mapa se lee de un archivo de texto (\texttt{map\_file}) en lugar de estar fijo en el codigo \\
+        Modelo Gazebo & Cadena cinematica, articulaciones y plugins de la Etapa 1 & El URDF se genera desde el mapa; las paredes se agrupan en bloques \\
+        Percepcion & ArUco + color y la homografia de la Etapa 2 & Solo parametros: $n=31$, celda de 15 mm, posicion de los ArUco; camara de $1280 \times 960$ \\
+        Control & Ley PD con punto de anticipacion de la Etapa 4 & Solo parametros: distancias escaladas a la celda de 15 mm \\
+        Integracion & Orden de arranque de la Etapa 5 & Un lanzamiento propio, \texttt{sistema\_grande.launch.py} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Reutilizacion por modulo. La configuracion del $7 \times 7$ no cambio.}
+    \label{tab:reuso7}
+\end{table}
+
+\section{Fase 1: el planificador con el laberinto 31x31}
+El laberinto se exporto con el mismo generador y los mismos parametros de la
+comparacion de la Etapa 0 (semilla 0, $10\%$ de paredes abiertas para crear
+caminos alternativos). Una prueba automatica comprueba que la matriz es
+identica a la que produce el generador. El A* del nodo da \textbf{exactamente
+los mismos numeros que la Etapa 0}: $64$ pasos y $120$ casillas expandidas.
+
+\figura{etapa7_01_ruta_31x31}
+{Ruta A* en el laberinto $31 \times 31$, con la entrada S y la salida G. Son los mismos 64 pasos y 120 casillas expandidas de la comparacion de la Etapa 0.}
+{fig:ruta31}
+
+\figura{etapa7_02_rviz_31x31}
+{El nodo \texttt{maze\_planner\_node} publicando el mapa (\texttt{/maze/map}) y la ruta (\texttt{/maze/path}) del $31 \times 31$, vistos en RViz.}
+{fig:rviz31}
+
+\section{Fase 2: el laberinto en Gazebo}
+
+\subsection{Tamano de celda}
+En el $31 \times 31$ las paredes ocupan celdas completas, asi que cada pasillo mide
+lo mismo que una celda. La esfera de 20 mm del $7 \times 7$ no cabe en celdas
+pequenas. Se compararon tres opciones con la camara cenital:
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}cccc@{}}
+        \toprule
+        \textbf{Celda} & \textbf{Tablero} & \textbf{Esfera} & \textbf{Esfera en la camara ($1280$ px)} \\
+        \midrule
+        10 mm & 310 mm & $\approx 8$ mm & $\approx 14$ px; 1 mm de holgura por lado \\
+        \textbf{15 mm} & \textbf{465 mm} & \textbf{12 mm} & \textbf{$\approx 17$ px; 1,5 mm de holgura por lado} \\
+        20 mm & 620 mm & $\approx 16$ mm & no cabe en la vista sin subir mucho la camara \\
+        \bottomrule
+    \end{tabular}
+    \caption{Opciones de tamano. Se eligio la celda de 15 mm.}
+    \label{tab:celda7}
+\end{table}
+
+Se eligio la celda de \textbf{15 mm} con una esfera de acero de 12 mm (7,1 g):
+deja algo mas de holgura que la de 10 mm y la camara la resuelve con margen. La
+camara se subio a 1,15 m y paso a $1280 \times 960$ pixeles para encuadrar la
+plataforma de 590 mm.
+
+\subsection{Modelo generado desde el mapa}
+El modelo del $7 \times 7$ se escribio a mano. Para el $31 \times 31$ eso no es
+practico ($491$ celdas de pared), asi que el script
+\texttt{generar\_modelo\_grande.py} construye el URDF a partir del mismo
+archivo de mapa del planificador. Las celdas de pared contiguas se agrupan en
+rectangulos: las $491$ celdas quedan en $132$ bloques, lo que reduce el trabajo
+del motor de fisica. Una comprobacion confirma que los bloques cubren
+exactamente las celdas de pared, sin huecos ni solapes. La plataforma, la
+posicion de los ArUco ($262{,}5$ mm del centro) y las articulaciones se derivan
+del tamano del laberinto.
+
+\subsection{Placas S y G}
+La entrada y la salida se marcaron con placas de una celda con las letras S
+(fondo verde) y G (fondo azul). Son solo visuales: no tienen colision, la
+esfera pasa por encima. Se evito el rojo a proposito, porque la percepcion
+busca la esfera por color rojo y una placa roja se confundiria con ella.
+
+\figura{etapa7_03_camara_31x31}
+{Lo que ve la camara cenital: el laberinto $31 \times 31$, los cuatro ArUco, la placa S con la esfera en la entrada (abajo a la izquierda) y la placa G (arriba a la derecha). La imagen esta girada respecto al mapa porque la camara mira hacia abajo.}
+{fig:cam31}
+
+\section{Resultados}
+
+\subsection{Prueba por partes}
+Primero se probo el lazo usando la posicion real de la esfera que da Gazebo en
+lugar de la camara (nodo \texttt{gt\_relay\_node}). Asi se separa la fisica y el
+control de la percepcion: si el lazo funciona con la posicion perfecta,
+cualquier fallo posterior seria de la camara. Despues se repitio con el sistema
+completo, con la esfera localizada por vision.
+
+\subsection{Recorridos S a G}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        \textbf{Fuente de posicion} & \textbf{Llegan} & \textbf{Error final medio} & \textbf{Tiempo medio} & \textbf{Error de percepcion} \\
+        \midrule
+        Camara (sistema completo) & \textbf{5/5} & 4,5 mm & 24,9 s & 1,7 mm de media \\
+        Posicion real de Gazebo & 2/2 & 0,2 mm & 24,9 s & --- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Recorridos S $\to$ G en el $31 \times 31$ (\texttt{datos/etapa7\_mediciones.csv}). Llegar = terminar a menos de una celda (15 mm) de G.}
+    \label{tab:res7}
+\end{table}
+
+Los cinco recorridos con camara llegaron a la salida. El error final es mayor
+que con la posicion real (4,5 mm frente a 0,2 mm) porque el control solo
+conoce la posicion que estima la camara; aun asi queda por debajo de la mitad
+de una celda. El error de percepcion fue de 1,7 mm de media, el mismo valor que
+en el $7 \times 7$, a pesar de que la celda es casi tres veces mas pequena.
+
+La figura~\ref{fig:rec31} muestra un recorrido completo, registrado a la
+frecuencia de la camara (680 muestras): la esfera sigue los pasillos de la ruta
+planificada de S a G.
+
+\figura{etapa7_04_recorrido_31x31}
+{Recorrido real de la esfera (rojo, posicion de Gazebo) sobre la ruta planificada (azul), con el sistema completo usando la camara.}
+{fig:rec31}
+
+\figura{etapa7_05_deteccion_meta}
+{Imagen de depuracion de la percepcion al final del recorrido: los cuatro ArUco detectados (azul) y la esfera (verde) en la celda $(29,29)$, la salida G.}
+{fig:det31}
+
+\subsection{Sin regresion en el 7x7}
+Todos los cambios se hicieron sin tocar la configuracion del $7 \times 7$. Tras la
+ampliacion, el recorrido S $\to$ G del $7 \times 7$ sigue llegando con 3,0 mm de
+error (antes 3,1 mm), y pasan las 33 pruebas automaticas del planificador, el
+control y la percepcion, ademas de las 35 de la Etapa 0.
+
+\subsection{Evidencia en video}
+\video{de la Etapa 7 (recorrido S $\to$ G en el laberinto 31x31)}{PENDIENTE-YOUTUBE-E7}
+
+\section{Como ejecutarlo}
+\begin{lstlisting}[language=bash, caption={Laberinto 31x31.}]
+cd ~/laberinto-ros/ros2_ws
+source /opt/ros/jazzy/setup.bash
+source install/setup.bash
+
+# Solo el planificador, en RViz
+ros2 launch maze_planner planner.launch.py mapa:=31x31 rviz:=true
+
+# Sistema completo con la camara (Gazebo + RViz)
+ros2 launch maze_bringup sistema_grande.launch.py rviz:=true
+
+# Mismo lazo con la posicion real de Gazebo (prueba sin camara)
+ros2 launch maze_bringup sistema_grande.launch.py fuente:=gt
+\end{lstlisting}
+
+\section{Conclusiones}
+Lo construido en las Etapas 0 a 6 \textbf{si sirve para un laberinto mas grande}.
+El planificador y la logica de percepcion y control se reutilizaron sin
+cambios; lo unico nuevo fue leer el mapa de un archivo, generar el modelo de
+Gazebo a partir de ese mismo archivo y ajustar parametros que dependen del
+tamano de celda. Con eso, el sistema completo lleva la esfera de S a G en el
+$31 \times 31$ en los cinco recorridos probados, con 1,7 mm de error de percepcion.
+
+El limite esta en la fisica y la vision, no en el software: con celdas de
+15 mm la esfera tiene 1,5 mm de holgura por lado y ocupa unos 17 pixeles en la
+imagen. Laberintos mas grandes con el mismo tablero exigirian una camara de
+mayor resolucion y una esfera mas pequena. Queda pendiente probar otros pares
+de entrada y salida en el $31 \times 31$, como se hizo en la Etapa 6 con el
+$7 \times 7$.
+
+\end{document}
