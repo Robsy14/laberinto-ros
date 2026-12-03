@@ -215,7 +215,7 @@ como mejora futura. Lina les cuenta la última etapa."
 ---
 
 ## 8. Etapa 7 — Un laberinto más grande (31×31) — LINA (≈1.4 min)
-**Mostrar:** `capturas/etapa7/etapa7_04_recorrido_31x31.png` y el **video del 31×31** (youtu.be/cNSWpWmltio).
+**Mostrar:** `capturas/etapa7/etapa7_04_recorrido_31x31.png` y el **video del 31×31** (youtu.be/0mEJNFbp4Nk).
 
 "Con todo funcionando en el laberinto de 7 por 7, nos hicimos una pregunta:
 ¿esto sirve para un laberinto mucho más grande? Para responderla tomamos el
