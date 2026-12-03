@@ -1,8 +1,12 @@
 # Parametros del controlador PD (Etapa 4).
 maze_controller_node:
   ros__parameters:
-    omega_n: 4.0            # frecuencia natural (rad/s)
-    zeta: 0.7              # amortiguamiento
-    tau_v: 0.01           # constante del filtro de velocidad (s)
-    tol_waypoint: 0.010   # m: radio para dar un punto por alcanzado
+    omega_n: 2.5            # frecuencia natural (rad/s)
+    zeta: 1.0              # amortiguamiento (sobreamortiguado: sin oscilacion)
+    tau_v: 0.05           # constante del filtro de velocidad (s)
+    tol_waypoint: 0.030   # m: radio para dar un punto por alcanzado
+    limite_ang: 0.105     # rad (~6 grados): inclinacion maxima. Mas suave que
+                          # los 8 grados para que los marcadores ArUco no se
+                          # salgan del campo de vision de la camara cenital y
+                          # la percepcion no pierda la homografia.
     publicar_joints: true  # publicar tambien /cmd_joint_x y /cmd_joint_y

@@ -10,3 +10,6 @@ __pycache__/
 # Archivos del sistema
 .DS_Store
 *.swp
+
+# Frames intermedios de la evidencia de integracion (resumidos en el GIF)
+capturas/etapa5/frames/

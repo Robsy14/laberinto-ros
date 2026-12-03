@@ -57,6 +57,16 @@ class BallDetectionNode(Node):
 
         self.n_ok = 0
         self.n_total = 0
+        # Ultima homografia valida (ArUco completo). Durante inclinaciones del
+        # tablero algun marcador sale de cuadro un instante y la homografia se
+        # pierde, pero la esfera (por color) se sigue viendo. Reutilizar la
+        # ultima homografia buena durante unos pocos cuadros evita cortes en
+        # /ball_position que, en lazo cerrado, dejaban al control sin medicion
+        # y lanzaban la esfera. La homografia cambia despacio al inclinarse,
+        # asi que reusarla brevemente apenas introduce error.
+        self.H_ultima = None
+        self.H_edad = 0
+        self.H_edad_max = 15  # cuadros (a 20 FPS, ~0.75 s)
         self.get_logger().info(
             f"ball_detection_node listo (n={n}, celda={cell} m, "
             f"ArUco={'si' if usar_aruco else 'no'})")
@@ -65,6 +75,21 @@ class BallDetectionNode(Node):
         self.n_total += 1
         img = self.bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
         res = pc.procesar_cuadro(img, self.params, self.detector)
+
+        # Cache de homografia: si este cuadro dio una homografia valida, la
+        # guardamos; si no, reutilizamos la ultima buena mientras no sea
+        # demasiado vieja y la esfera siga detectandose por color.
+        if res.homografia is not None:
+            self.H_ultima = res.homografia
+            self.H_edad = 0
+        elif (self.H_ultima is not None and self.H_edad < self.H_edad_max
+              and res.esfera_pixel is not None):
+            self.H_edad += 1
+            xy = pc.pixel_a_tablero(res.esfera_pixel, self.H_ultima)
+            res.esfera_tablero = xy
+            res.esfera_celda = pc.tablero_a_celda(xy, self.params)
+            res.homografia = self.H_ultima
+            res.ok = True
 
         if res.ok:
             self.n_ok += 1

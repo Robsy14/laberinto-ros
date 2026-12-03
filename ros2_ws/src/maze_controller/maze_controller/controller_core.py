@@ -40,10 +40,11 @@ def ganancias(omega_n: float = 4.0, zeta: float = 0.7) -> Tuple[float, float]:
     return kp, kd
 
 
-def comando_eje(error: float, velocidad: float, kp: float, kd: float) -> float:
-    """Inclinacion de un eje (rad), saturada a +-8 grados."""
+def comando_eje(error: float, velocidad: float, kp: float, kd: float,
+                limite: float = LIMITE_ANG) -> float:
+    """Inclinacion de un eje (rad), saturada a +-`limite` (por defecto 8 grados)."""
     theta = kp * error - kd * velocidad
-    return max(-LIMITE_ANG, min(LIMITE_ANG, theta))
+    return max(-limite, min(limite, theta))
 
 
 def aceleracion(theta_rad: float) -> float:
@@ -66,17 +67,36 @@ class ParametrosControl:
     tau_v: float = 0.01       # constante del filtro de velocidad (s)
     tol_waypoint: float = 0.010  # m: radio para dar un punto por alcanzado
     tol_meta: float = 0.004      # m: radio para considerar alcanzada la meta
+    limite_ang: float = LIMITE_ANG  # saturacion de inclinacion por eje (rad)
 
 
 def avanzar_indice(ruta: List[Tuple[float, float]], pos: Tuple[float, float],
                    idx: int, tol: float) -> int:
-    """Avanza el indice del punto de anticipacion mientras la esfera este lo
-    bastante cerca del punto actual. No retrocede."""
+    """Devuelve el indice del punto de anticipacion (lookahead).
+
+    Estrategia de persecucion pura, robusta a que la esfera se salga de la
+    ruta (lo que ocurre en Gazebo por la inercia): localiza el waypoint mas
+    cercano a la esfera SIN retroceder desde idx, y apunta a uno un poco mas
+    adelante. Asi el objetivo va siempre por delante de la esfera y tira de
+    ella a lo largo de la ruta, en vez de quedarse anclado en un vertice si
+    nunca llega a entrar en el radio `tol`.
+    """
     ultimo = len(ruta) - 1
-    while idx < ultimo and math.hypot(ruta[idx][0] - pos[0],
-                                      ruta[idx][1] - pos[1]) < tol:
-        idx += 1
-    return idx
+    # Waypoint mas cercano a la esfera, desde idx en adelante (no retrocede).
+    mejor = idx
+    dmin = float("inf")
+    for i in range(idx, len(ruta)):
+        d = math.hypot(ruta[i][0] - pos[0], ruta[i][1] - pos[1])
+        if d < dmin:
+            dmin = d
+            mejor = i
+    # Mira un waypoint por delante del mas cercano (anticipacion). Si la
+    # esfera ya esta pegada al waypoint actual (dentro de tol), avanza uno mas
+    # para no quedarse estancado en el vertice.
+    objetivo = mejor + 1
+    if dmin < tol:
+        objetivo = mejor + 1
+    return min(objetivo, ultimo)
 
 
 def calcular_inclinacion(ruta: List[Tuple[float, float]],
@@ -103,8 +123,8 @@ def calcular_inclinacion(ruta: List[Tuple[float, float]],
     estado.vfx += alpha * (vel[0] - estado.vfx)
     estado.vfy += alpha * (vel[1] - estado.vfy)
 
-    thx = comando_eje(ex, estado.vfx, kp, kd)
-    thy = comando_eje(ey, estado.vfy, kp, kd)
+    thx = comando_eje(ex, estado.vfx, kp, kd, params.limite_ang)
+    thy = comando_eje(ey, estado.vfy, kp, kd, params.limite_ang)
     return (thx, thy)
 
 

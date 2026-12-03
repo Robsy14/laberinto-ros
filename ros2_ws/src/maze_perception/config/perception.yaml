@@ -13,4 +13,7 @@ simulation_validation_node:
   ros__parameters:
     # Ruta relativa a la raiz del repositorio. El validation_node la ancla a
     # la variable de entorno MAZE_REPO si existe; si no, al directorio actual.
-    csv_path: "datos/etapa2_validacion.csv"
+    # La evidencia congelada de la Etapa 2 vive en datos/etapa2_validacion.csv
+    # (ya versionada); las corridas posteriores escriben a este archivo para
+    # no sobreescribirla.
+    csv_path: "datos/etapa5_validacion.csv"

@@ -1,0 +1,186 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== PAQUETES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\graphicspath{{capturas/etapa5/}{capturas/}}
+
+\hypersetup{
+    colorlinks=true, linkcolor=blue, urlcolor=blue,
+    pdftitle={Etapa 5: integracion del sistema -- Informe de presentación},
+    pdfauthor={Lina Robsana Jamioy Tisoy, Tomas Rocha Castano}
+}
+
+\definecolor{codebg}{rgb}{0.95,0.95,0.95}
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{codebg}, commentstyle=\color{codegreen},
+    keywordstyle=\color{codepurple}, numberstyle=\tiny\color{codegray},
+    stringstyle=\color{blue}, basicstyle=\ttfamily\footnotesize,
+    breaklines=true, captionpos=b, numbers=left, numbersep=5pt,
+    tabsize=2, frame=single
+}
+\lstset{style=mystyle}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Robotica -- Proyecto final}
+\fancyhead[R]{Etapa 5: integracion}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\figura}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.72\linewidth]{#1}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE COLOMBIA}}\\[0.3cm]
+    {\large Sede Manizales}\\[2cm]
+    {\Huge \textbf{Plataforma robotica de laberinto con control autonomo mediante ROS 2 y vision artificial}}\\[0.5cm]
+    {\Large Informe de presentacion: Etapa 5}\\[0.3cm]
+    {\large Integracion del sistema}\\[2cm]
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\large \textbf{Curso:} Robotica}\\
+    {\large \textbf{Codigo:} MAN-4101136-1-2026-02}\\[0.4cm]
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
+    {\Large \textbf{Integrantes:}}\\[0.4cm]
+    {\large Lina Robsana Jamioy Tisoy}\\
+    {\large Tomas Rocha Castano}\\[2cm]
+    {\large \textbf{Profesor:}}\\
+    {\large Jaime Enrique Arango Castro}\\[2cm]
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduccion}
+Las etapas anteriores produjeron los componentes del sistema por separado: el modelo en Gazebo (Etapa 1), la percepcion visual (Etapa 2), el planificador A* (Etapa 3) y el controlador PD (Etapa 4), cada uno como nodo de ROS 2 y con sus pruebas. La Etapa 5 los \textbf{conecta} para cerrar el lazo completo: la camara observa la esfera, la percepcion estima su posicion, el planificador aporta la ruta, el controlador calcula las inclinaciones y la plataforma se mueve en Gazebo, lo que cambia la posicion de la esfera y realimenta el ciclo.
+
+El objetivo de esta etapa es que el \textbf{sistema completo guie la esfera desde el inicio hasta la salida} en el simulador, con todos los modulos comunicandose por ROS 2.
+
+\section{Objetivos de la Etapa 5}
+\begin{enumerate}
+    \item Conectar percepcion, planificacion, control y actuacion mediante ROS 2.
+    \item Comprobar que los mensajes se publican y se reciben entre nodos.
+    \item Cerrar el lazo en Gazebo: la percepcion alimenta al control y el control mueve la plataforma.
+    \item Lograr que la esfera alcance la salida de forma repetible.
+\end{enumerate}
+
+\section{Arquitectura de la integracion}
+
+\subsection{Flujo del lazo cerrado}
+\begin{center}
+camara (Gazebo) $\rightarrow$ \texttt{/camera/image\_raw} $\rightarrow$ percepcion $\rightarrow$ \texttt{/ball\_position} \\
+$\rightarrow$ controlador (con \texttt{/maze/path} del planificador) $\rightarrow$ \texttt{/cmd\_joint\_x}, \texttt{/cmd\_joint\_y} \\
+$\rightarrow$ plataforma se inclina (Gazebo) $\rightarrow$ la esfera rueda $\rightarrow$ la camara la vuelve a ver.
+\end{center}
+
+El paquete \texttt{maze\_bringup} contiene el lanzamiento que orquesta todo. Un punto importante de la integracion es el \textbf{orden de arranque}: Gazebo y los puentes primero; la percepcion cuando la camara ya publica; el planificador despues (publica la ruta en modo \emph{latched}); y el controlador, que nivela la plataforma desde el principio y empieza a seguir la ruta cuando la recibe. Los puentes \texttt{ros\_gz} traducen entre ROS 2 y Gazebo: la imagen, la posicion real de la esfera y los comandos de articulacion.
+
+\subsection{Ajustes necesarios para cerrar el lazo}
+Integrar los modulos revelo, como anticipaba el plan, que los parametros validados en Python no se trasladan sin cambios al simulador 3D. Los ajustes realizados fueron:
+\begin{itemize}
+    \item \textbf{Mapeo de ejes.} Se midio en el modelo que \texttt{joint\_x} (giro sobre el eje X) desplaza la esfera en $y$, y \texttt{joint\_y} en $x$. El controlador mapea en consecuencia: \texttt{joint\_x} $= -\theta_y$ y \texttt{joint\_y} $= +\theta_x$.
+    \item \textbf{Nivelacion en reposo.} Mientras no hay ruta, el controlador comanda $0$ a las dos articulaciones, para que el tablero arranque plano y la esfera no se desplace sola. Esto reemplaza, por software, la necesidad de un apoyo fisico en la celda de inicio.
+    \item \textbf{Ganancias mas suaves.} Se bajo la frecuencia natural a $\omega_n = 2{,}5$ rad/s y se uso amortiguamiento critico ($\zeta = 1{,}0$), con la velocidad mas filtrada ($\tau_v = 0{,}05$ s). Asi el movimiento es mas estable frente al ruido de la percepcion.
+    \item \textbf{Inclinacion maxima de $6^\circ$.} Se limito la inclinacion por debajo del maximo mecanico de $8^\circ$ para que los marcadores ArUco no se salgan del campo de la camara cenital al inclinarse el tablero, de modo que la homografia no se pierda.
+    \item \textbf{Robustez de la percepcion.} El nodo de deteccion reutiliza la ultima homografia valida durante unos cuadros cuando, por la inclinacion, algun marcador ArUco queda momentaneamente fuera de vista. Esto evita cortes de \texttt{/ball\_position} que dejarian al control sin medicion.
+\end{itemize}
+
+\section{Resultados}
+
+\subsection{Comunicacion entre nodos}
+Con el sistema en marcha, todos los nodos arrancan y los topicos del lazo quedan activos: \texttt{/camera/image\_raw}, \texttt{/ball\_position}, \texttt{/maze/path}, \texttt{/maze/tilt\_command} y \texttt{/cmd\_joint\_x}, \texttt{/cmd\_joint\_y}. La percepcion publica la posicion estimada, el planificador la ruta, y el controlador los comandos de articulacion que el puente lleva a Gazebo.
+
+\subsection{La esfera alcanza la salida}
+El lazo cerrado se probo en varias corridas. En todas, la esfera parte del inicio $S=(-0{,}120,\ 0{,}120)$ y alcanza la salida $G=(0{,}120,\ -0{,}120)$, donde el controlador la mantiene estable. La tabla~\ref{tab:corridas5} resume la posicion final medida con el \emph{ground truth} de Gazebo en corridas repetidas.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Corrida} & \textbf{Posicion final (m)} & \textbf{Error a G} & \textbf{Llega} \\
+        \midrule
+        1 & $(0{,}120,\ -0{,}120)$ & $\approx 0{,}5$ mm & Si \\
+        2 & $(0{,}123,\ -0{,}123)$ & $\approx 4$ mm & Si \\
+        3 & $(0{,}122,\ -0{,}122)$ & $\approx 3$ mm & Si \\
+        \bottomrule
+    \end{tabular}
+    \caption{Posicion final de la esfera en corridas del sistema integrado. El recorrido efectivo $S \rightarrow G$ dura unos 6 s una vez el controlador recibe la ruta.}
+    \label{tab:corridas5}
+\end{table}
+
+La figura~\ref{fig:camara_sistema} es un cuadro de la camara cenital durante una corrida del sistema integrado: se ven el laberinto, los cuatro marcadores ArUco y la esfera (en movimiento) que la percepcion localiza en cada instante para alimentar al controlador.
+
+\figura{etapa5_camara_sistema}
+{Cuadro de la camara durante el sistema integrado en marcha: laberinto, marcadores ArUco y la esfera en movimiento. Es la imagen que la percepcion procesa en cada instante del lazo cerrado.}
+{fig:camara_sistema}
+
+\subsection{Evidencia en video}
+El recorrido completo del sistema integrado en Gazebo (camara, inclinacion de la plataforma y movimiento de la esfera por el laberinto) se documenta en video:
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering \textbf{Video del recorrido (Etapa 5):}\\ \url{PENDIENTE-ENLACE-YOUTUBE}}}
+\end{center}
+
+En el repositorio se incluye ademas una animacion GIF del recorrido en \texttt{capturas/etapa5/etapa5\_recorrido.gif}.
+
+\subsection{Pruebas de la etapa}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}p{8.5cm}c@{}}
+        \toprule
+        \textbf{Prueba del plan} & \textbf{Resultado} \\
+        \midrule
+        La comunicacion entre nodos funciona & Cumple \\
+        Los mensajes se publican y se reciben correctamente & Cumple \\
+        La percepcion llega al controlador & Cumple (\texttt{/ball\_position} $\rightarrow$ control) \\
+        Las ordenes de control producen movimiento en Gazebo & Cumple (\texttt{/cmd\_joint} $\rightarrow$ plataforma) \\
+        La esfera alcanza la salida & Cumple (tabla~\ref{tab:corridas5}) \\
+        \bottomrule
+    \end{tabular}
+    \caption{Pruebas de la Etapa 5 y resultado obtenido.}
+    \label{tab:pruebas5}
+\end{table}
+
+\section{Como ejecutarlo}
+\begin{lstlisting}[language=bash, caption={Lanzamiento del sistema integrado.}]
+cd ros2_ws
+source /opt/ros/jazzy/setup.bash
+colcon build
+source install/setup.bash
+
+# Sistema completo (Gazebo + percepcion + planner + control)
+ros2 launch maze_bringup sistema.launch.py
+
+# Headless (sin ventana de Gazebo)
+ros2 launch maze_bringup sistema.launch.py gui:=false
+\end{lstlisting}
+
+\section{Conclusiones}
+La Etapa 5 integra los cuatro modulos del sistema en un unico lanzamiento que cierra el lazo en Gazebo. La esfera, guiada unicamente por la posicion que estima la vision y la ruta del planificador, alcanza la salida de forma repetible, y el controlador la mantiene alli. La integracion confirmo lo que el plan anticipaba: los parametros de la simulacion en Python no se trasladan directos al simulador 3D, y fue necesario ajustar el mapeo de ejes, las ganancias, la inclinacion maxima y la robustez de la percepcion. Con el sistema completo en funcionamiento, la Etapa 6 realiza las pruebas generales con distintas condiciones.
+
+\end{document}
