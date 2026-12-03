@@ -1,6 +1,6 @@
 # Guion de sustentación — Plataforma robótica de laberinto
 
-**Duración objetivo:** ~14 minutos
+**Duración objetivo:** ~14 minutos (con la Etapa 7: ~15 minutos; si vamos cortos de tiempo, hablamos un poco más rápido)
 **Integrantes:** Lina Robsana Jamioy Tisoy y Tomás Rocha Castaño
 **Empieza:** Lina · **Cierra:** Tomás
 
@@ -196,7 +196,7 @@ pide ajustes. Tomás cierra con las pruebas y los resultados."
 ## 7. Etapa 6 — Pruebas a fondo — TOMÁS (≈1.3 min)
 **Mostrar:** `capturas/etapa6/etapa6_resumen.png` y el **video de las pruebas** (youtu.be/6Oflwet3Vpo).
 
-"En la última etapa pusimos a prueba todo el sistema. Probamos varios
+"En la etapa 6 pusimos a prueba todo el sistema. Probamos varios
 recorridos distintos —distintas entradas y salidas—, repitiendo cada uno, y
 medimos cuántos completaba y con cuánta precisión. Aquí no añadimos nada nuevo:
 el objetivo era medir con honestidad lo que teníamos.
@@ -210,18 +210,47 @@ Un hallazgo útil: al principio varios recorridos fallaban porque la bola se
 quedaba pegada en una esquina. Descubrimos que era porque la inclinación máxima
 era muy baja para despegarla; la subimos un poquito y la mayoría empezó a
 completarse. Quedó un recorrido que a veces llega y a veces no, que dejamos
-como mejora futura."
+como mejora futura. Lina les cuenta la última etapa."
 
 ---
 
-## 8. Cierre — TOMÁS (≈1.2 min)
+## 8. Etapa 7 — Un laberinto más grande (31×31) — LINA (≈1.4 min)
+**Mostrar:** `capturas/etapa7/etapa7_04_recorrido_31x31.png` y el **video del 31×31** (youtu.be/cNSWpWmltio).
+
+"Con todo funcionando en el laberinto de 7 por 7, nos hicimos una pregunta:
+¿esto sirve para un laberinto mucho más grande? Para responderla tomamos el
+laberinto de 31 por 31 de la etapa 0, el mismo con el que comparamos A\* y
+Dijkstra, y lo pasamos por todo el sistema.
+
+La buena noticia es que casi no tuvimos que escribir código nuevo. El A\* es el
+mismo, y da exactamente los mismos números que en la etapa 0. La percepción y
+el control tampoco cambiaron: solo ajustamos **parámetros**, que son los
+valores que dependen del tamaño del laberinto, como el tamaño de cada celda.
+Lo único nuevo fue que el modelo de Gazebo ahora se **genera solo** a partir
+del mismo archivo del laberinto que usa el planificador, porque dibujar a mano
+casi 500 pedazos de pared no tenía sentido.
+
+Elegimos celdas de 15 milímetros y una bola más pequeña, de 12, para que
+cupiera por los pasillos, y le dimos a la cámara más resolución para que la
+siguiera viendo bien. También marcamos la entrada y la salida con placas con
+las letras S y G, para que se vea dónde empieza y termina.
+
+El resultado: con la cámara, la bola llegó de S a G en **5 de 5** recorridos,
+en unos 25 segundos, y la visión mantuvo el mismo error de 1,7 milímetros. Es
+decir, haber construido el sistema por partes también lo hizo escalable.
+Tomás cierra."
+
+---
+
+## 9. Cierre — TOMÁS (≈1.2 min)
 **Mostrar:** una diapositiva de resumen / el repositorio de GitHub.
 
 "Para cerrar, un resumen de lo que logramos. Construimos un robot que resuelve
 un laberinto solo: ve la bola con una precisión de 1,7 milímetros, planifica el
 camino de forma eficiente con A\*, lo sigue con un control estable, y completa
 la gran mayoría de los recorridos. Todo integrado en ROS 2 y validado en
-Gazebo.
+Gazebo. Y lo llevamos de un laberinto de 7 por 7 a uno de 31 por 31 sin
+reescribir el sistema.
 
 Y cada decisión que tomamos respondió a una razón concreta: A\* porque es
 eficiente, los marcadores ArUco porque aguantan la inclinación de la
@@ -229,9 +258,9 @@ plataforma, el control PD porque es simple y suficiente, y ROS 2 porque nos
 dejó construir y probar por partes.
 
 Como trabajo futuro nos quedan tres cosas: hacerlo aún más robusto para que
-todos los recorridos lleguen siempre; escalarlo a un laberinto más grande, de
-31 por 31, donde el reto está en la cámara; y, más adelante, llevarlo a una
-plataforma física real.
+todos los recorridos lleguen siempre; probar el laberinto de 31 por 31 con
+otras entradas y salidas, y escalarlo a laberintos aún más grandes, donde el
+reto está en la cámara; y, más adelante, llevarlo a una plataforma física real.
 
 Y eso es todo. Muchas gracias. ¿Tienen alguna pregunta?"
 
@@ -250,3 +279,11 @@ Y eso es todo. Muchas gracias. ¿Tienen alguna pregunta?"
   está inclinado.
 - **¿El error de 1,7 mm es bueno?** Sí: una celda mide 40 mm, así que el error
   es menos del 5% de una celda.
+- **¿Por qué el 31×31 usa celdas de 15 mm y no las de 40 mm del 7×7?** Con
+  40 mm el tablero mediría 1,24 m. En este laberinto cada pasillo mide una
+  celda, así que se buscó el tamaño más pequeño en el que la bola (12 mm) cabe
+  con algo de holgura y la cámara la sigue viendo bien.
+- **¿Por qué las placas S y G no son rojas?** Porque el sistema encuentra la
+  bola por su color rojo; una placa roja la confundiría.
+- **¿El 31×31 probó varias entradas y salidas, como el 7×7?** No, solo S→G
+  (5 de 5). Probar otros pares es el siguiente paso.

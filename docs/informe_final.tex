@@ -15,7 +15,7 @@
 
 % Buscar imagenes en todas las carpetas de capturas
 \graphicspath{{capturas/}{capturas/etapa1/}{capturas/etapa2/}{capturas/etapa3/}
-              {capturas/etapa4/}{capturas/etapa5/}{capturas/etapa6/}}
+              {capturas/etapa4/}{capturas/etapa5/}{capturas/etapa6/}{capturas/etapa7/}}
 
 \hypersetup{
     colorlinks=true, linkcolor=blue, urlcolor=blue, citecolor=blue,
@@ -109,6 +109,7 @@ explicamos \textbf{que hicimos y por que lo elegimos asi}.
         4 & El control (como inclinar) & Controlador PD \\
         5 & Conectar todo & ROS 2 (integracion) \\
         6 & Probarlo a fondo & Bateria de recorridos \\
+        7 & Un laberinto mas grande (31x31) & Lo mismo, con parametros nuevos \\
         \bottomrule
     \end{tabular}
     \caption{Las etapas del proyecto y lo que aporta cada una.}
@@ -313,6 +314,45 @@ desatascaba, y la mayoria paso a completarse.
 
 \video{de la Etapa 6 (pruebas con distintos recorridos)}{https://youtu.be/6Oflwet3Vpo}
 
+% ===================== ETAPA 7 =====================
+\section{Etapa 7 -- Un laberinto mas grande (31x31)}
+\textbf{Que hicimos.} Quisimos saber si todo lo construido servia para un
+laberinto mucho mas grande. Tomamos el laberinto de $31\times31$ de la Etapa 0,
+el mismo con el que comparamos A* y Dijkstra, y lo pasamos por todo el
+sistema: planificacion, modelo en Gazebo, percepcion y control. Ademas
+marcamos la entrada y la salida con placas con las letras \textbf{S} y
+\textbf{G}, para que se vea a simple vista donde empieza y termina.
+
+\textbf{Que se reutilizo.} Casi todo. El A* es el mismo y da exactamente los
+mismos numeros que en la Etapa 0 (64 pasos y 120 casillas revisadas). La
+percepcion y el control tampoco se reescribieron: solo cambiamos
+\emph{parametros}, es decir, los valores que dependen del tamano del
+laberinto. Lo nuevo fue leer el laberinto desde un archivo y \textbf{generar el
+modelo de Gazebo a partir de ese mismo archivo}, para que el planificador y el
+simulador usen siempre el mismo laberinto. Escribir a mano las casi 500 celdas
+de pared no era practico.
+
+\textbf{Por que celdas de 15 mm.} En este laberinto cada pasillo mide lo mismo
+que una celda, asi que la bola de 20 mm del $7\times7$ no cabia. Comparamos
+celdas de 10, 15 y 20 mm. Elegimos 15 mm con una bola de 12 mm: deja algo de
+holgura a la bola y la camara la ve con suficientes pixeles. Para que la
+camara viera el tablero completo la subimos y le dimos mas resolucion
+($1280\times960$). Las placas S y G son verde y azul, y no roja, porque el sistema
+busca la bola por el color rojo y se habria confundido.
+
+\textbf{Resultado.} El sistema completo, guiando la bola solo con la camara,
+llego de S a G en \textbf{5 de 5} recorridos, en unos 25 segundos cada uno. La
+vision mantuvo el mismo error que en el $7\times7$, \textbf{1.7 mm} de media,
+aunque las celdas son casi tres veces mas pequenas. Y el $7\times7$ siguio
+funcionando igual despues de los cambios.
+
+\figura{etapa7_04_recorrido_31x31}
+{Etapa 7: recorrido real de la bola (rojo) sobre la ruta planificada (azul) en
+el laberinto $31\times31$, de la placa S a la placa G, guiada por la camara.}
+{fig:e7}
+
+\video{de la Etapa 7 (recorrido en el laberinto 31x31)}{https://youtu.be/cNSWpWmltio}
+
 % ===================== RESULTADOS =====================
 \section{Resultados globales}
 \begin{itemize}
@@ -321,6 +361,8 @@ desatascaba, y la mayoria paso a completarse.
     \item La percepcion estima la posicion con \textbf{1.7 mm} de error medio.
     \item En las pruebas generales completa \textbf{7 de 8} recorridos, con
     error de llegada menor a 5 mm.
+    \item En el laberinto de $31\times31$ completa \textbf{5 de 5} recorridos de S
+    a G con la camara, reutilizando el mismo software.
     \item Cada modulo tiene pruebas automaticas que pasan, y la arquitectura en
     nodos de ROS 2 permitio desarrollar y depurar por partes.
 \end{itemize}
@@ -332,9 +374,13 @@ desatascaba, y la mayoria paso a completarse.
     siempre, con sintonia mas fina o replanificacion cuando la bola se desvia.
     \item \textbf{Laberinto mas grande (31x31):} el planificador y el control
     se reutilizan casi directos; el reto esta en la percepcion, porque celdas
-    mas pequenas exigen una camara de mas resolucion.
+    mas pequenas exigen una camara de mas resolucion. \emph{Avance (Etapa 7):}
+    el $31\times31$ ya funciona de S a G con camara de $1280\times960$; falta
+    probar otros pares de entrada y salida y laberintos aun mayores.
     \item \textbf{Reconocer la entrada y la salida} marcandolas en el tablero
     (por ejemplo con las letras S y G) y detectandolas por vision.
+    \emph{Avance (Etapa 7):} las placas S y G ya se ven en el $31\times31$; falta
+    que la vision las detecte por si sola.
     \item \textbf{Implementacion fisica:} llevar el sistema a una plataforma
     real con servomotores y una camara.
 \end{itemize}
@@ -347,6 +393,10 @@ planificacion eficiente y un control estable, todo integrado en ROS 2 y
 validado en Gazebo. Cada decision (A* por eficiente, ArUco por robusto a la
 inclinacion, PD por simple y suficiente, ROS 2 por modular) respondio a una
 necesidad concreta del problema.
+
+Por ultimo, la Etapa 7 mostro que esa construccion por partes tambien hace al
+sistema escalable: el mismo software resolvio un laberinto de $31\times31$
+cambiando solo parametros y generando el modelo desde el mapa.
 
 Todo el codigo, los informes de cada etapa y los videos de evidencia estan
 disponibles en el repositorio del proyecto:
