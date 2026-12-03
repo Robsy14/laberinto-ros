@@ -5,8 +5,12 @@ maze_controller_node:
     zeta: 1.0              # amortiguamiento (sobreamortiguado: sin oscilacion)
     tau_v: 0.05           # constante del filtro de velocidad (s)
     tol_waypoint: 0.030   # m: radio para dar un punto por alcanzado
-    limite_ang: 0.105     # rad (~6 grados): inclinacion maxima. Mas suave que
-                          # los 8 grados para que los marcadores ArUco no se
-                          # salgan del campo de vision de la camara cenital y
-                          # la percepcion no pierda la homografia.
+    limite_ang: 0.120     # rad (~6.9 grados): inclinacion maxima. Se subio
+                          # desde 0.105 (~6 grados) porque 6 grados no basta
+                          # para DESATASCAR la esfera apoyada en la esquina de
+                          # un muro (friccion estatica): el control satura y la
+                          # esfera no se mueve. Se mantiene por debajo del
+                          # limite mecanico (0.1396) y del angulo que saca los
+                          # marcadores ArUco del campo de la camara cenital
+                          # (~8 grados), que haria perder la homografia.
     publicar_joints: true  # publicar tambien /cmd_joint_x y /cmd_joint_y

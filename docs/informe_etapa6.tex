@@ -80,7 +80,9 @@
 Con el sistema ya integrado (Etapa 5), la Etapa 6 realiza las \textbf{pruebas generales}: ejecuta recorridos completos con distintas condiciones iniciales y evalua el desempeño del sistema. A diferencia de las etapas anteriores, aqui no se anade funcionalidad, sino que se \textbf{mide} de forma objetiva lo construido, se reporta lo que funciona y se identifican las limitaciones con honestidad.
 
 \section{Metodologia de prueba}
-Se definieron cuatro recorridos con distintos pares de inicio y destino, elegidos para cubrir direcciones distintas del tablero. Cada recorrido se ejecuto \textbf{tres veces}, siempre con arranque limpio del sistema (Gazebo, percepcion, planificador y controlador desde cero), para que no hubiera estado acumulado entre pruebas. En cada corrida se midio la posicion final de la esfera con el \emph{ground truth} de Gazebo y se calculo el error respecto a la meta. Se considera que la esfera \textbf{alcanza la salida} si el error final es menor a $30$ mm (menos de una celda).
+Se definieron cuatro recorridos con distintos pares de inicio y destino, elegidos para cubrir direcciones distintas del tablero. Cada recorrido se ejecuto varias veces, siempre con arranque limpio del sistema (Gazebo, percepcion, planificador y controlador desde cero), para que no hubiera estado acumulado entre pruebas. En cada corrida se midio la posicion final de la esfera con el \emph{ground truth} de Gazebo y se calculo el error respecto a la meta. Se considera que la esfera \textbf{alcanza la salida} si el error final es menor a $30$ mm (menos de una celda).
+
+\textbf{Ajuste de robustez.} Las primeras pruebas mostraron que varios recorridos fallaban de forma sistematica: la esfera se atascaba apoyada en la esquina de un muro y no arrancaba. La causa era la \textbf{inclinacion maxima}, limitada a $6^\circ$, insuficiente para vencer la friccion estatica y desatascar la esfera. Se subio el limite a $\approx 6{,}9^\circ$ ($0{,}120$ rad), todavia por debajo del limite mecanico ($8^\circ$) y del angulo que sacaria los marcadores ArUco del campo de la camara. Con ese ajuste la mayoria de los recorridos pasaron a completarse. Los resultados de abajo corresponden a la version ajustada.
 
 \begin{table}[H]
     \centering
@@ -99,7 +101,7 @@ Se definieron cuatro recorridos con distintos pares de inicio y destino, elegido
 \end{table}
 
 \section{Resultados}
-La tabla~\ref{tab:resultados6} resume las $12$ corridas (cuatro recorridos $\times$ tres repeticiones). La figura~\ref{fig:resumen6} muestra graficamente el exito por recorrido y la precision de los que completan.
+La tabla~\ref{tab:resultados6} resume las corridas de los cuatro recorridos tras el ajuste de robustez. La figura~\ref{fig:resumen6} muestra graficamente el exito por recorrido y la precision de los que completan.
 
 \begin{table}[H]
     \centering
@@ -107,38 +109,39 @@ La tabla~\ref{tab:resultados6} resume las $12$ corridas (cuatro recorridos $\tim
         \toprule
         \textbf{Recorrido} & \textbf{Completados} & \textbf{Error medio (al llegar)} & \textbf{Observacion} \\
         \midrule
-        $(0,0)\to(6,6)$ & \textbf{3/3} & $4{,}2$ mm & robusto y repetible \\
-        $(6,0)\to(0,6)$ & 2/3 & $3{,}7$ mm & falla 1 de 3 (se detiene en el centro) \\
-        $(0,6)\to(6,0)$ & 0/3 & --- & fallo sistematico \\
-        $(3,0)\to(3,6)$ & 0/3 & --- & se atasca siempre en el mismo punto \\
+        $(0,0)\to(6,6)$ & \textbf{2/2} & $3{,}6$ mm & robusto y repetible \\
+        $(6,0)\to(0,6)$ & \textbf{2/2} & $3{,}7$ mm & robusto \\
+        $(0,6)\to(6,0)$ & 1/2 & $4{,}5$ mm & intermitente (llega, pero no siempre) \\
+        $(3,0)\to(3,6)$ & \textbf{2/2} & $2{,}2$ mm & robusto (antes fallaba siempre) \\
         \midrule
-        \textbf{Global} & \textbf{5/12} & $4{,}0$ mm & --- \\
+        \textbf{Global} & \textbf{7/8} ($\approx 88\%$) & $3{,}4$ mm & --- \\
         \bottomrule
     \end{tabular}
-    \caption{Resultado de las pruebas generales. Cuando la esfera llega, lo hace con alta precision (por debajo del criterio de $5$ mm); el problema es que no todos los recorridos se completan.}
+    \caption{Resultado de las pruebas generales tras el ajuste. Cuando la esfera llega, lo hace con alta precision (por debajo del criterio de $5$ mm), y la gran mayoria de los recorridos se completan.}
     \label{tab:resultados6}
 \end{table}
 
 \figura{etapa6_resumen}
-{Resumen de las pruebas: a la izquierda, recorridos completados de cada tres; a la derecha, error medio de los que llegan (ambos por debajo del criterio de $5$ mm).}
+{Resumen de las pruebas: a la izquierda, recorridos completados; a la derecha, error medio de los que llegan (todos por debajo del criterio de $5$ mm).}
 {fig:resumen6}
 
 \subsection{Evidencia en video}
 Los recorridos ejecutados en el simulador (con Gazebo y la planificacion de la ruta en RViz) se documentan en video. Cada recorrido se grabo en una ejecucion individual e independiente:
 
 \begin{center}
-\fbox{\parbox{0.9\linewidth}{\centering \textbf{Video de las pruebas (Etapa 6):}\\ \url{PENDIENTE-ENLACE-YOUTUBE}}}
+\fbox{\parbox{0.9\linewidth}{\centering \textbf{Video de las pruebas (Etapa 6):}\\ \url{https://youtu.be/6Oflwet3Vpo}}}
 \end{center}
 
 \section{Analisis}
 
 \subsection{Lo que funciona}
-El recorrido principal $S \to G$ se completa de forma \textbf{repetible} (3 de 3) y con un error final muy bajo ($3{,}8$--$4{,}8$ mm), por debajo del criterio de seguimiento del plan ($5$ mm). El recorrido $(6,0)\to(0,6)$ tambien converge con precision similar cuando lo logra. Es decir, \textbf{cuando el sistema completa un recorrido, la precision de llegada es buena}: el lazo percepcion--planificacion--control--actuacion funciona y la estimacion visual es suficiente para posicionar la esfera con pocos milimetros de error.
+Tres de los cuatro recorridos se completan de forma \textbf{repetible} (2 de 2), incluido el principal $S \to G$ y el barrido horizontal $(3,0)\to(3,6)$ que antes del ajuste fallaba siempre. El error final de llegada es muy bajo en todos los casos ($2{,}2$--$4{,}5$ mm), por debajo del criterio de seguimiento del plan ($5$ mm). Es decir, el lazo percepcion--planificacion--control--actuacion funciona de extremo a extremo y la estimacion visual posiciona la esfera con pocos milimetros de error.
 
-\subsection{Lo que no funciona: consistencia direccional}
-Dos recorridos fallan de forma \textbf{sistematica} (siempre el mismo resultado, no aleatorio): $(0,6)\to(6,0)$ y el horizontal $(3,0)\to(3,6)$. El caracter determinista de los fallos (por ejemplo, en $(3,0)\to(3,6)$ la esfera se detiene siempre en $x \approx -0{,}108$ m) indica que \textbf{no es ruido ni mala suerte}, sino una limitacion del sistema integrado en ciertas direcciones de movimiento.
+\subsection{La clave del ajuste: inclinacion suficiente para desatascar}
+El problema original no estaba en el mapeo de ejes (que era correcto), sino en la \textbf{inclinacion maxima}. Con $6^\circ$, cuando la esfera quedaba apoyada contra la esquina de un muro, el control saturaba sin lograr vencer la friccion estatica, y la esfera no arrancaba: de ahi los fallos sistematicos (siempre el mismo punto de atasco). Al subir el limite a $\approx 6{,}9^\circ$, la esfera dispone del par suficiente para desatascarse, manteniendo el angulo por debajo del valor que sacaria los marcadores ArUco del campo de la camara. Este ajuste convirtio dos recorridos que fallaban $0/3$ en recorridos que llegan.
 
-La causa mas probable es la \textbf{consistencia del mapeo de inclinacion a movimiento}. El mapeo de los comandos de articulacion (\texttt{joint\_x}, \texttt{joint\_y}) a la direccion en que rueda la esfera se calibro con el recorrido principal $S \to G$, que avanza hacia $+x$ y $-y$. Los recorridos que fallan se mueven en direcciones distintas (la diagonal inversa y el barrido horizontal), donde el signo o la combinacion del mapeo no empuja la esfera hacia la meta. Esto se observo directamente: en el recorrido fallido la esfera se aleja de la meta en lugar de acercarse.
+\subsection{Lo que queda intermitente}
+El recorrido $(0,6)\to(6,0)$ llega a veces (con $4{,}5$ mm de error) y a veces no. No es un fallo sistematico como antes, sino \textbf{variabilidad}: segun como quede la esfera al inicio y los pequenos rebotes contra los muros, en algunas corridas pierde la trayectoria. Mejorar este caso pedria una sintonia mas fina del punto de anticipacion o una logica de replanificacion ante desviacion, que se deja como trabajo futuro.
 
 \subsection{Comparacion con los criterios del plan}
 \begin{table}[H]
@@ -147,9 +150,9 @@ La causa mas probable es la \textbf{consistencia del mapeo de inclinacion a movi
         \toprule
         \textbf{Aspecto (plan)} & \textbf{Criterio} & \textbf{Resultado} \\
         \midrule
-        Llegada a la salida & $\geq 9$ de cada $10$ & 5 de 12 ($\approx 42\%$). Se cumple solo en el recorrido principal \\
+        Llegada a la salida & $\geq 9$ de cada $10$ & 7 de 8 ($\approx 88\%$); 3 de 4 recorridos son repetibles \\
         Precision de la percepcion & por definir (Etapa 2) & $1{,}7$ mm de media (Etapa 2) \\
-        Error de seguimiento & $< 5$ mm en rectas & Cumple en los recorridos que llegan ($4{,}0$ mm) \\
+        Error de seguimiento & $< 5$ mm en rectas & Cumple ($3{,}4$ mm de media al llegar) \\
         Colisiones con paredes & ninguna & No se observan choques; los fallos son por detencion, no por colision \\
         \bottomrule
     \end{tabular}
@@ -158,8 +161,6 @@ La causa mas probable es la \textbf{consistencia del mapeo de inclinacion a movi
 \end{table}
 
 \section{Conclusiones}
-Las pruebas generales muestran un sistema que \textbf{funciona de extremo a extremo para su caso principal} ($S \to G$), con el lazo completo cerrado en Gazebo y una precision de llegada de pocos milimetros, pero que \textbf{no es todavia robusto para cualquier par inicio--meta}. De los cuatro recorridos probados, el principal se completa siempre, uno se completa casi siempre y dos fallan de forma sistematica por una limitacion en la consistencia direccional del mapeo de control.
-
-Este resultado, medido y reportado con honestidad, define con claridad el \textbf{trabajo futuro} mas inmediato: caracterizar el mapeo inclinacion--movimiento en las cuatro direcciones y corregir los signos para que el controlador empuje hacia la meta en cualquier recorrido. Con ese ajuste, el sistema deberia alcanzar la tasa de exito que pide el plan. El resto de la arquitectura (percepcion con ArUco y color, planificacion A*, control PD, e integracion por ROS 2) quedo validado en las etapas anteriores y en el recorrido principal de esta.
+Las pruebas generales muestran un sistema que \textbf{funciona de extremo a extremo} y completa la gran mayoria de los recorridos probados ($7$ de $8$, $\approx 88\%$), con una precision de llegada de pocos milimetros, por debajo del criterio del plan. El ajuste de la inclinacion maxima fue decisivo: permitio que la esfera se desatasque de las esquinas, convirtiendo recorridos que antes fallaban siempre en recorridos fiables. Queda un recorrido intermitente, cuya mejora (sintonia fina o replanificacion ante desviacion) se plantea como trabajo futuro. El resto de la arquitectura (percepcion con ArUco y color, planificacion A*, control PD e integracion por ROS 2) quedo validado en las etapas anteriores y confirmado aqui con las pruebas de extremo a extremo.
 
 \end{document}

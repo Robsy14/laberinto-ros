@@ -116,14 +116,19 @@ class MazeControllerNode(Node):
         self.t_prev = t
 
     def _jx_cmd(self, thx, thy):
-        # Mapeo eje de control -> articulacion de Gazebo (caracterizado de
-        # forma determinista con tilt sostenido de 5 s desde celda abierta):
-        #   +joint_x  ->  esfera se mueve en -y   (joint_x controla el eje Y)
-        #   +joint_y  ->  esfera se mueve en +x   (joint_y controla el eje X)
+        # Mapeo eje de control -> articulacion de Gazebo. RE-CARACTERIZADO de
+        # forma determinista (tilt sostenido desde celdas abiertas, Etapa 6):
+        #   +joint_x  ->  esfera se mueve en -y
+        #   -joint_x  ->  esfera se mueve en +y
+        #   +joint_y  ->  esfera se mueve en +x
+        #   -joint_y  ->  esfera se mueve en -x
         # El controller_core produce thx = inclinacion para mover en +x y
-        # thy = inclinacion para mover en +y. Por tanto:
-        #   joint_x = -thy   (para +y hay que inclinar joint_x negativo)
-        #   joint_y = +thx   (para +x hay que inclinar joint_y positivo)
+        # thy = inclinacion para mover en +y. Por tanto, para las 4 direcciones:
+        #   joint_x = -thy   (para +y -> joint_x negativo)
+        #   joint_y = +thx   (para +x -> joint_y positivo)
+        # Este mapeo ya era el correcto; el fallo direccional NO era de signo,
+        # sino del lookahead tras teletransporte (ver controller_core) y de la
+        # inclinacion maxima insuficiente para desatascar (ver controller.yaml).
         return -thy
 
     def _jy_cmd(self, thx, thy):

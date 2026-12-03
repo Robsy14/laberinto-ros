@@ -80,6 +80,15 @@ def avanzar_indice(ruta: List[Tuple[float, float]], pos: Tuple[float, float],
     adelante. Asi el objetivo va siempre por delante de la esfera y tira de
     ella a lo largo de la ruta, en vez de quedarse anclado en un vertice si
     nunca llega a entrar en el radio `tol`.
+
+    Excepcion (reubicacion/teletransporte): si la esfera aparece MUY lejos del
+    waypoint actual `ruta[idx]` (mas de ~1.5 celdas) y hay un waypoint ANTERIOR
+    mucho mas cercano, es que la esfera se recoloco al inicio (o salto hacia
+    atras). En ese caso el indice se reengancha al waypoint global mas cercano,
+    porque mantenerlo adelante haria que el control apunte en linea recta a la
+    meta ATRAVESANDO paredes (la esfera se clava contra un muro). Esto NO
+    interfiere con la persecucion normal: durante el seguimiento la esfera esta
+    siempre cerca de su objetivo y la excepcion no se dispara.
     """
     ultimo = len(ruta) - 1
     # Waypoint mas cercano a la esfera, desde idx en adelante (no retrocede).
@@ -90,6 +99,25 @@ def avanzar_indice(ruta: List[Tuple[float, float]], pos: Tuple[float, float],
         if d < dmin:
             dmin = d
             mejor = i
+
+    # Reenganche tras reubicacion: la esfera esta lejos del objetivo actual.
+    dist_idx = math.hypot(ruta[idx][0] - pos[0], ruta[idx][1] - pos[1])
+    CELDA = 0.04
+    if dist_idx > 1.5 * CELDA:
+        # Waypoint global mas cercano (puede estar ANTES de idx).
+        g_mejor = 0
+        g_dmin = float("inf")
+        for i in range(len(ruta)):
+            d = math.hypot(ruta[i][0] - pos[0], ruta[i][1] - pos[1])
+            if d < g_dmin:
+                g_dmin = d
+                g_mejor = i
+        # Solo retrocede si el global es claramente mas cercano que el de
+        # persecucion (evita saltos por ruido) y esta por detras de idx.
+        if g_mejor < idx and g_dmin < dmin - 0.5 * CELDA:
+            mejor = g_mejor
+            dmin = g_dmin
+
     # Mira un waypoint por delante del mas cercano (anticipacion). Si la
     # esfera ya esta pegada al waypoint actual (dentro de tol), avanza uno mas
     # para no quedarse estancado en el vertice.
