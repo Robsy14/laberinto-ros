@@ -1,7 +1,8 @@
-# Parametros del planificador A* (Etapa 3).
+# Parametros del planificador A* (Etapas 3 y 7).
 maze_planner_node:
   ros__parameters:
-    start_cell: [0, 0]      # S (fila, columna)
-    goal_cell: [6, 6]       # G (fila, columna)
-    cell_size: 0.040        # m, debe coincidir con el modelo de Gazebo
+    map_file: ""            # vacio = laberinto 7x7; si no, ruta a un archivo de mapa
+    start_cell: [-1, -1]    # (fila, columna); [-1,-1] = la S del mapa
+    goal_cell: [-1, -1]     # (fila, columna); [-1,-1] = la G del mapa
+    cell_size: -1.0         # m; <= 0 usa el del mapa (0.040 en el 7x7)
     frame_id: "tablero"

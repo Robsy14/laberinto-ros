@@ -17,6 +17,7 @@ setup(
         (os.path.join("share", package_name, "config"), glob("config/*.yaml")),
         (os.path.join("share", package_name, "rviz"), glob("rviz/*.rviz")),
         (os.path.join("share", package_name, "scripts"), glob("scripts/*.py")),
+        (os.path.join("share", package_name, "maps"), glob("maps/*.txt")),
     ],
     install_requires=["setuptools"],
     zip_safe=True,
