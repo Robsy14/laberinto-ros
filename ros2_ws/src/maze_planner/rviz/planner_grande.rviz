@@ -1,10 +1,5 @@
-Panels:
-  - Class: rviz_common/Displays
-    Name: Displays
-    Property Tree Widget:
-      Expanded:
-        - /Map1
-        - /Path1
+# Sin panel lateral: en el video la ventana es pequena y el mapa necesita el espacio.
+Panels: []
 Visualization Manager:
   Class: ""
   Displays:
@@ -51,7 +46,7 @@ Visualization Manager:
     Current:
       Class: rviz_default_plugins/Orbit
       Name: Current View
-      Distance: 0.85
+      Distance: 1.15
       Focal Point:
         X: 0
         Y: 0
@@ -62,5 +57,5 @@ Visualization Manager:
 Window Geometry:
   Height: 760
   Width: 1000
-  Hide Left Dock: false
+  Hide Left Dock: true
   Hide Right Dock: true

@@ -33,6 +33,11 @@ def _acciones(context):
     pkg = get_package_share_directory("maze_platform")
     mapa = LaunchConfiguration("mapa").perform(context)
     gui = LaunchConfiguration("gui").perform(context).lower() in ("true", "1")
+    # Configuracion de la ventana de Gazebo: vacia = la de siempre; "video" =
+    # config/gui_video.config (sin herramientas de edicion, camara al tablero).
+    gui_config = LaunchConfiguration("gui_config").perform(context)
+    if gui_config == "video":
+        gui_config = os.path.join(pkg, "config", "gui_video.config")
 
     map_file = os.path.join(get_package_share_directory("maze_planner"),
                             "maps", f"laberinto_{mapa}.txt")
@@ -50,6 +55,8 @@ def _acciones(context):
         robot_description = f.read()
 
     gz_args = f"{world_file} -r -v 3" + ("" if gui else " -s")
+    if gui and gui_config:
+        gz_args += f" --gui-config {gui_config}"
     return [
         Node(package="robot_state_publisher", executable="robot_state_publisher",
              output="screen",
@@ -77,5 +84,7 @@ def generate_launch_description():
         DeclareLaunchArgument("mapa", default_value="31x31",
                               description="usa maps/laberinto_<mapa>.txt y worlds/maze_<mapa>.sdf"),
         DeclareLaunchArgument("gui", default_value="true"),
+        DeclareLaunchArgument("gui_config", default_value="",
+                              description="vacio, 'video' o ruta a un .config de la GUI de Gazebo"),
         OpaqueFunction(function=_acciones),
     ])
