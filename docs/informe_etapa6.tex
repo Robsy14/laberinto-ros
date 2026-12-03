@@ -1,0 +1,165 @@
+\documentclass[11pt,a4paper]{article}
+
+% ===================== PAQUETES =====================
+\usepackage[utf8]{inputenc}
+\usepackage[spanish]{babel}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{fancyhdr}
+\usepackage{xcolor}
+\usepackage{listings}
+
+\graphicspath{{capturas/etapa6/}{capturas/}}
+
+\hypersetup{
+    colorlinks=true, linkcolor=blue, urlcolor=blue,
+    pdftitle={Etapa 6: pruebas generales -- Informe de presentación},
+    pdfauthor={Lina Robsana Jamioy Tisoy, Tomas Rocha Castano}
+}
+
+\definecolor{codebg}{rgb}{0.95,0.95,0.95}
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{codebg}, commentstyle=\color{codegreen},
+    keywordstyle=\color{codepurple}, numberstyle=\tiny\color{codegray},
+    stringstyle=\color{blue}, basicstyle=\ttfamily\footnotesize,
+    breaklines=true, captionpos=b, numbers=left, numbersep=5pt,
+    tabsize=2, frame=single
+}
+\lstset{style=mystyle}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Robotica -- Proyecto final}
+\fancyhead[R]{Etapa 6: pruebas generales}
+\fancyfoot[C]{\thepage}
+
+\newcommand{\figura}[3]{%
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.95\linewidth]{#1}
+        \caption{#2}
+        \label{#3}
+    \end{figure}
+}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+    \vspace*{2cm}
+    {\Large \textbf{UNIVERSIDAD NACIONAL DE COLOMBIA}}\\[0.3cm]
+    {\large Sede Manizales}\\[2cm]
+    {\Huge \textbf{Plataforma robotica de laberinto con control autonomo mediante ROS 2 y vision artificial}}\\[0.5cm]
+    {\Large Informe de presentacion: Etapa 6}\\[0.3cm]
+    {\large Pruebas generales del sistema}\\[2cm]
+    \rule{\linewidth}{0.5mm}\\[0.4cm]
+    {\large \textbf{Curso:} Robotica}\\
+    {\large \textbf{Codigo:} MAN-4101136-1-2026-02}\\[0.4cm]
+    \rule{\linewidth}{0.5mm}\\[1.5cm]
+    {\Large \textbf{Integrantes:}}\\[0.4cm]
+    {\large Lina Robsana Jamioy Tisoy}\\
+    {\large Tomas Rocha Castano}\\[2cm]
+    {\large \textbf{Profesor:}}\\
+    {\large Jaime Enrique Arango Castro}\\[2cm]
+    \vfill
+    {\large \today}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introduccion}
+Con el sistema ya integrado (Etapa 5), la Etapa 6 realiza las \textbf{pruebas generales}: ejecuta recorridos completos con distintas condiciones iniciales y evalua el desempeño del sistema. A diferencia de las etapas anteriores, aqui no se anade funcionalidad, sino que se \textbf{mide} de forma objetiva lo construido, se reporta lo que funciona y se identifican las limitaciones con honestidad.
+
+\section{Metodologia de prueba}
+Se definieron cuatro recorridos con distintos pares de inicio y destino, elegidos para cubrir direcciones distintas del tablero. Cada recorrido se ejecuto \textbf{tres veces}, siempre con arranque limpio del sistema (Gazebo, percepcion, planificador y controlador desde cero), para que no hubiera estado acumulado entre pruebas. En cada corrida se midio la posicion final de la esfera con el \emph{ground truth} de Gazebo y se calculo el error respecto a la meta. Se considera que la esfera \textbf{alcanza la salida} si el error final es menor a $30$ mm (menos de una celda).
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}clll@{}}
+        \toprule
+        \textbf{\#} & \textbf{Inicio (fila,col)} & \textbf{Meta (fila,col)} & \textbf{Caracteristica} \\
+        \midrule
+        1 & $(0,0)$ = S & $(6,6)$ = G & recorrido principal del proyecto \\
+        2 & $(6,0)$ & $(0,6)$ & diagonal ascendente \\
+        3 & $(0,6)$ & $(6,0)$ & diagonal descendente (inversa) \\
+        4 & $(3,0)$ & $(3,6)$ & horizontal completo \\
+        \bottomrule
+    \end{tabular}
+    \caption{Recorridos de prueba.}
+    \label{tab:recorridos6}
+\end{table}
+
+\section{Resultados}
+La tabla~\ref{tab:resultados6} resume las $12$ corridas (cuatro recorridos $\times$ tres repeticiones). La figura~\ref{fig:resumen6} muestra graficamente el exito por recorrido y la precision de los que completan.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}lccc@{}}
+        \toprule
+        \textbf{Recorrido} & \textbf{Completados} & \textbf{Error medio (al llegar)} & \textbf{Observacion} \\
+        \midrule
+        $(0,0)\to(6,6)$ & \textbf{3/3} & $4{,}2$ mm & robusto y repetible \\
+        $(6,0)\to(0,6)$ & 2/3 & $3{,}7$ mm & falla 1 de 3 (se detiene en el centro) \\
+        $(0,6)\to(6,0)$ & 0/3 & --- & fallo sistematico \\
+        $(3,0)\to(3,6)$ & 0/3 & --- & se atasca siempre en el mismo punto \\
+        \midrule
+        \textbf{Global} & \textbf{5/12} & $4{,}0$ mm & --- \\
+        \bottomrule
+    \end{tabular}
+    \caption{Resultado de las pruebas generales. Cuando la esfera llega, lo hace con alta precision (por debajo del criterio de $5$ mm); el problema es que no todos los recorridos se completan.}
+    \label{tab:resultados6}
+\end{table}
+
+\figura{etapa6_resumen}
+{Resumen de las pruebas: a la izquierda, recorridos completados de cada tres; a la derecha, error medio de los que llegan (ambos por debajo del criterio de $5$ mm).}
+{fig:resumen6}
+
+\subsection{Evidencia en video}
+Los recorridos ejecutados en el simulador (con Gazebo y la planificacion de la ruta en RViz) se documentan en video. Cada recorrido se grabo en una ejecucion individual e independiente:
+
+\begin{center}
+\fbox{\parbox{0.9\linewidth}{\centering \textbf{Video de las pruebas (Etapa 6):}\\ \url{PENDIENTE-ENLACE-YOUTUBE}}}
+\end{center}
+
+\section{Analisis}
+
+\subsection{Lo que funciona}
+El recorrido principal $S \to G$ se completa de forma \textbf{repetible} (3 de 3) y con un error final muy bajo ($3{,}8$--$4{,}8$ mm), por debajo del criterio de seguimiento del plan ($5$ mm). El recorrido $(6,0)\to(0,6)$ tambien converge con precision similar cuando lo logra. Es decir, \textbf{cuando el sistema completa un recorrido, la precision de llegada es buena}: el lazo percepcion--planificacion--control--actuacion funciona y la estimacion visual es suficiente para posicionar la esfera con pocos milimetros de error.
+
+\subsection{Lo que no funciona: consistencia direccional}
+Dos recorridos fallan de forma \textbf{sistematica} (siempre el mismo resultado, no aleatorio): $(0,6)\to(6,0)$ y el horizontal $(3,0)\to(3,6)$. El caracter determinista de los fallos (por ejemplo, en $(3,0)\to(3,6)$ la esfera se detiene siempre en $x \approx -0{,}108$ m) indica que \textbf{no es ruido ni mala suerte}, sino una limitacion del sistema integrado en ciertas direcciones de movimiento.
+
+La causa mas probable es la \textbf{consistencia del mapeo de inclinacion a movimiento}. El mapeo de los comandos de articulacion (\texttt{joint\_x}, \texttt{joint\_y}) a la direccion en que rueda la esfera se calibro con el recorrido principal $S \to G$, que avanza hacia $+x$ y $-y$. Los recorridos que fallan se mueven en direcciones distintas (la diagonal inversa y el barrido horizontal), donde el signo o la combinacion del mapeo no empuja la esfera hacia la meta. Esto se observo directamente: en el recorrido fallido la esfera se aleja de la meta en lugar de acercarse.
+
+\subsection{Comparacion con los criterios del plan}
+\begin{table}[H]
+    \centering
+    \begin{tabular}{@{}p{6cm}p{3cm}p{4.5cm}@{}}
+        \toprule
+        \textbf{Aspecto (plan)} & \textbf{Criterio} & \textbf{Resultado} \\
+        \midrule
+        Llegada a la salida & $\geq 9$ de cada $10$ & 5 de 12 ($\approx 42\%$). Se cumple solo en el recorrido principal \\
+        Precision de la percepcion & por definir (Etapa 2) & $1{,}7$ mm de media (Etapa 2) \\
+        Error de seguimiento & $< 5$ mm en rectas & Cumple en los recorridos que llegan ($4{,}0$ mm) \\
+        Colisiones con paredes & ninguna & No se observan choques; los fallos son por detencion, no por colision \\
+        \bottomrule
+    \end{tabular}
+    \caption{Resultados frente a los criterios de aceptacion del plan.}
+    \label{tab:criterios6}
+\end{table}
+
+\section{Conclusiones}
+Las pruebas generales muestran un sistema que \textbf{funciona de extremo a extremo para su caso principal} ($S \to G$), con el lazo completo cerrado en Gazebo y una precision de llegada de pocos milimetros, pero que \textbf{no es todavia robusto para cualquier par inicio--meta}. De los cuatro recorridos probados, el principal se completa siempre, uno se completa casi siempre y dos fallan de forma sistematica por una limitacion en la consistencia direccional del mapeo de control.
+
+Este resultado, medido y reportado con honestidad, define con claridad el \textbf{trabajo futuro} mas inmediato: caracterizar el mapeo inclinacion--movimiento en las cuatro direcciones y corregir los signos para que el controlador empuje hacia la meta en cualquier recorrido. Con ese ajuste, el sistema deberia alcanzar la tasa de exito que pide el plan. El resto de la arquitectura (percepcion con ArUco y color, planificacion A*, control PD, e integracion por ROS 2) quedo validado en las etapas anteriores y en el recorrido principal de esta.
+
+\end{document}

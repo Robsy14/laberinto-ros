@@ -23,6 +23,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import (DeclareLaunchArgument, IncludeLaunchDescription,
                             TimerAction)
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
@@ -36,6 +37,10 @@ _VENV = VENV_PY if os.path.exists(VENV_PY) else None
 
 def generate_launch_description():
     gui = LaunchConfiguration("gui")
+    usar_rviz = LaunchConfiguration("rviz")
+
+    rviz_file = os.path.join(
+        get_package_share_directory("maze_planner"), "rviz", "planner.rviz")
 
     # ---- Gazebo + modelo (reutiliza el display de maze_platform) ----
     display = IncludeLaunchDescription(
@@ -73,10 +78,30 @@ def generate_launch_description():
             FindPackageShare("maze_controller"), "launch", "controller.launch.py"])),
     )
 
+    # ---- RViz (opcional): muestra /maze/map y /maze/path en el frame tablero ----
+    # TF estatico para que RViz tenga el frame fijo "tablero".
+    tf_tablero = Node(
+        package="tf2_ros",
+        executable="static_transform_publisher",
+        arguments=["--frame-id", "map", "--child-frame-id", "tablero"],
+        condition=IfCondition(usar_rviz),
+        output="screen",
+    )
+    rviz = Node(
+        package="rviz2",
+        executable="rviz2",
+        arguments=["-d", rviz_file],
+        condition=IfCondition(usar_rviz),
+        output="screen",
+    )
+
     return LaunchDescription([
         DeclareLaunchArgument("gui", default_value="true"),
+        DeclareLaunchArgument("rviz", default_value="false"),
         display,
         bridge_joints,
+        tf_tablero,
+        rviz,
         # El controlador arranca cuanto antes: mientras no tenga ruta ni
         # posicion, publica 0 a /cmd_joint_x/y para NIVELAR el tablero y que la
         # esfera no ruede fuera de S antes de que empiece el control real.
